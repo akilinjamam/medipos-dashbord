@@ -1,0 +1,191 @@
+import { useMemo, useState } from 'react';
+import { Plus, Search, Pencil, Pill } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { DataTablePagination } from '@/components/common/DataTablePagination';
+import { useDebounce } from '@/hooks/useDebounce';
+import { useListProductsQuery } from '@/services/productApi';
+import { getErrorMessage } from '@/lib/apiError';
+import type { Product, ProductCategory } from '@/types/api';
+import { ProductFormDialog } from './ProductFormDialog';
+
+const categoryVariant: Record<ProductCategory, 'secondary' | 'default' | 'destructive'> = {
+  OTC: 'secondary',
+  Rx: 'default',
+  Controlled: 'destructive',
+};
+
+const LIMIT = 20;
+
+export function ProductsPage() {
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState<ProductCategory | ''>('');
+  const [page, setPage] = useState(1);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<Product | null>(null);
+
+  const debouncedSearch = useDebounce(search);
+
+  const query = useMemo(
+    () => ({
+      page,
+      limit: LIMIT,
+      search: debouncedSearch || undefined,
+      category: category || undefined,
+    }),
+    [page, debouncedSearch, category],
+  );
+
+  const { data, isLoading, isFetching, error } = useListProductsQuery(query);
+
+  const products = data?.data ?? [];
+
+  const openCreate = () => {
+    setEditing(null);
+    setDialogOpen(true);
+  };
+  const openEdit = (product: Product) => {
+    setEditing(product);
+    setDialogOpen(true);
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Products"
+        description="Your medicine catalog. Stock levels live under Batches."
+        actions={
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            New product
+          </Button>
+        }
+      />
+
+      <Card className="p-4">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search by name, generic, brand or barcode…"
+              className="pl-9"
+            />
+          </div>
+          <Select
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value as ProductCategory | '');
+              setPage(1);
+            }}
+            className="sm:w-44"
+          >
+            <option value="">All categories</option>
+            <option value="OTC">OTC</option>
+            <option value="Rx">Rx</option>
+            <option value="Controlled">Controlled</option>
+          </Select>
+        </div>
+
+        {error ? (
+          <div className="py-12 text-center text-sm text-destructive">
+            {getErrorMessage(error, 'Could not load products')}
+          </div>
+        ) : (
+          <>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Generic</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Strength</TableHead>
+                  <TableHead className="text-right">Reorder lvl</TableHead>
+                  <TableHead className="w-12" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  Array.from({ length: 8 }).map((_, i) => (
+                    <TableRow key={i}>
+                      {Array.from({ length: 6 }).map((__, j) => (
+                        <TableCell key={j}>
+                          <Skeleton className="h-5 w-full" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : products.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6}>
+                      <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
+                        <Pill className="h-8 w-8 opacity-40" />
+                        <p className="text-sm">No products found.</p>
+                        <Button variant="outline" size="sm" onClick={openCreate}>
+                          <Plus className="h-4 w-4" />
+                          Add your first product
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  products.map((p) => (
+                    <TableRow key={p.id} className={isFetching ? 'opacity-60' : undefined}>
+                      <TableCell className="font-medium">
+                        {p.name}
+                        {p.brand && (
+                          <span className="ml-2 text-xs text-muted-foreground">{p.brand}</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{p.genericName ?? '—'}</TableCell>
+                      <TableCell>
+                        <Badge variant={categoryVariant[p.category]}>{p.category}</Badge>
+                      </TableCell>
+                      <TableCell>{p.strength ?? '—'}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {p.reorderLevel ?? '—'}
+                      </TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(p)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+
+            {data && data.total > 0 && (
+              <DataTablePagination
+                page={data.page}
+                limit={data.limit}
+                total={data.total}
+                onPageChange={setPage}
+              />
+            )}
+          </>
+        )}
+      </Card>
+
+      <ProductFormDialog open={dialogOpen} onOpenChange={setDialogOpen} product={editing} />
+    </div>
+  );
+}

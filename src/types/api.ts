@@ -1,0 +1,296 @@
+/**
+ * Shared API types mirroring `medipos-server` models and response envelopes.
+ *
+ * Server conventions (see medipos-server CLAUDE.md):
+ *  - Single resource:   { data: T }
+ *  - Paginated list:    { data: T[]; total; page; limit }   (flat, not nested)
+ *  - Errors:            { message, ...; errors?: ZodIssue[] } via ApiError/errorHandler
+ */
+
+export type Role = 'owner' | 'manager' | 'cashier';
+export type Plan = 'silver' | 'gold' | 'platinum';
+export type SubscriptionStatus = 'active' | 'past_due' | 'canceled' | 'trialing';
+export type ProductCategory = 'OTC' | 'Rx' | 'Controlled';
+export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'card' | 'due';
+export type ReturnStatus = 'none' | 'partial' | 'full';
+
+/** Standard single-resource envelope. */
+export interface DataResponse<T> {
+  data: T;
+}
+
+/** Standard paginated-list envelope (flat). */
+export interface PaginatedResponse<T> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface PaginationParams {
+  page?: number;
+  limit?: number;
+}
+
+/** Shape returned by /auth/login, /auth/register and embedded in /auth/me. */
+export interface PublicUser {
+  id: string;
+  tenantId: string;
+  name: string;
+  phone: string;
+  email?: string;
+  role: Role;
+  branchId?: string;
+}
+
+export interface LoginRequest {
+  tenantId: string;
+  phone: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  user: PublicUser;
+  accessToken: string;
+}
+
+export interface RefreshResponse {
+  accessToken: string;
+}
+
+export interface Tenant {
+  id: string;
+  name: string;
+  plan: Plan;
+  subscriptionStatus?: string;
+  subscriptionExpiresAt?: string;
+  branchLimit: number;
+  userLimit: number;
+}
+
+/** Per-plan feature flags (mirrors server PLAN_FEATURES; UI gating only). */
+export interface PlanFeatures {
+  branches: number;
+  offlineMode: boolean;
+  smsAlerts: boolean;
+  apiAccess: boolean;
+  whiteLabeling: boolean;
+  prescriptionHistory: boolean;
+}
+
+/** GET /api/v1/subscriptions/me — current plan, status and resolved limits. */
+export interface SubscriptionView {
+  plan: Plan;
+  subscriptionStatus: SubscriptionStatus;
+  subscriptionExpiresAt?: string;
+  branchLimit: number;
+  userLimit: number;
+  features: PlanFeatures;
+}
+
+/** POST /api/v1/subscriptions/initiate — hosted-checkout handoff. */
+export interface PaymentSession {
+  gatewayUrl: string;
+  tranId: string;
+  amount: number;
+}
+
+export interface Branch {
+  id: string;
+  tenantId: string;
+  name: string;
+  address?: string;
+  isMainBranch: boolean;
+}
+
+export interface Product {
+  id: string;
+  tenantId: string;
+  name: string;
+  genericName?: string;
+  brand?: string;
+  manufacturer?: string;
+  dosageForm?: string;
+  strength?: string;
+  category: ProductCategory;
+  unit?: string;
+  unitsPerBox?: number;
+  barcode?: string;
+  reorderLevel?: number;
+  isActive?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface Batch {
+  id: string;
+  tenantId: string;
+  productId: string;
+  branchId: string;
+  batchNo: string;
+  expiryDate: string;
+  costPrice: number;
+  sellPrice: number;
+  quantityInStock: number;
+  supplierId?: string;
+  purchaseDate?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** One batch slice in a FEFO allocation plan (GET /batches/fefo). */
+export interface FefoAllocationLine {
+  batchId: string;
+  batchNo: string;
+  expiryDate: string;
+  sellPrice: number;
+  quantity: number;
+}
+
+/** Read-only FEFO allocation preview for a requested quantity. */
+export interface FefoAllocation {
+  productId: string;
+  branchId: string;
+  requested: number;
+  allocated: number;
+  fulfillable: boolean;
+  lines: FefoAllocationLine[];
+}
+
+/** One product/branch below its reorder level (GET /batches/low-stock). */
+export interface LowStockRow {
+  productId: string;
+  branchId: string;
+  name: string;
+  totalStock: number;
+  reorderLevel: number;
+  /** reorderLevel - totalStock, always ≥ 0. */
+  shortfall: number;
+}
+
+export interface SaleItem {
+  productId: string;
+  batchId: string;
+  batchNo: string;
+  qty: number;
+  unitPrice: number;
+  discount: number;
+  /** Cost snapshot at sale time (powers profit reports). */
+  costPrice: number;
+  /** Units of this line already returned (≤ qty). */
+  returnedQty: number;
+}
+
+export interface Sale {
+  id: string;
+  tenantId: string;
+  branchId: string;
+  cashierId: string;
+  customerId?: string;
+  items: SaleItem[];
+  totalAmount: number;
+  paidAmount: number;
+  dueAmount: number;
+  paymentMethod: PaymentMethod;
+  returnStatus: ReturnStatus;
+  refundedAmount: number;
+  syncedFromOffline: boolean;
+  clientUuid?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaleReturnItem {
+  productId: string;
+  batchId: string;
+  batchNo: string;
+  qty: number;
+  unitPrice: number;
+  discount: number;
+  costPrice: number;
+}
+
+export interface SaleReturn {
+  id: string;
+  tenantId: string;
+  saleId: string;
+  branchId: string;
+  customerId?: string;
+  processedBy: string;
+  items: SaleReturnItem[];
+  refundAmount: number;
+  dueReversed: number;
+  cashRefunded: number;
+  reason?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Result of generating/storing a PDF (invoice or report). */
+export interface StoredObject {
+  key: string;
+  url: string;
+  storage: 's3' | 'local';
+}
+
+/** One day's pre-aggregated branch summary (rows inside SalesReport). */
+export interface DailySummary {
+  id: string;
+  branchId: string;
+  date: string;
+  transactionCount: number;
+  totalRevenue: number;
+  totalCost: number;
+  grossProfit: number;
+  totalDue: number;
+}
+
+/** GET /api/v1/reports/sales — totals over a date range + per-day rows. */
+export interface SalesReport {
+  from: string;
+  to: string;
+  totalRevenue: number;
+  totalCost: number;
+  grossProfit: number;
+  totalDue: number;
+  transactionCount: number;
+  days: DailySummary[];
+}
+
+/** GET /api/v1/reports/profit-loss (owner-only) — subset of SalesReport. */
+export interface ProfitLossReport {
+  from: string;
+  to: string;
+  totalRevenue: number;
+  totalCost: number;
+  grossProfit: number;
+  days: DailySummary[];
+}
+
+/** One row of GET /api/v1/reports/movers. */
+export interface MoverRow {
+  productId: string;
+  name?: string;
+  unitsSold: number;
+  revenue: number;
+}
+
+/** Shape of GET /api/v1/reports/dashboard (best-effort — fields optional). */
+export interface DashboardReport {
+  todaySales?: number;
+  todayProfit?: number;
+  todayTransactions?: number;
+  lowStockCount?: number;
+  nearExpiryCount?: number;
+  receivable?: number;
+  payable?: number;
+  topMovers?: Array<{ productId: string; name: string; quantity: number; revenue?: number }>;
+  salesTrend?: Array<{ date: string; sales: number; profit?: number }>;
+}
+
+/** Normalised server error surfaced to UI (mapped in services/api.ts). */
+export interface ApiErrorShape {
+  status: number;
+  message: string;
+  fieldErrors?: Record<string, string>;
+}
