@@ -15,7 +15,7 @@ const TABS: { key: TabKey; label: string }[] = [
 
 export function SalesPage() {
   const [tab, setTab] = useState<TabKey>('history');
-  const { branches, productName, branchName } = useLookups();
+  const { productName, branchName } = useLookups();
 
   return (
     <div>
@@ -44,11 +44,9 @@ export function SalesPage() {
 
       <Card className="p-4">
         {tab === 'history' && (
-          <SalesHistoryTab branches={branches} productName={productName} branchName={branchName} />
+          <SalesHistoryTab productName={productName} branchName={branchName} />
         )}
-        {tab === 'returns' && (
-          <ReturnsTab branches={branches} productName={productName} branchName={branchName} />
-        )}
+        {tab === 'returns' && <ReturnsTab productName={productName} branchName={branchName} />}
       </Card>
     </div>
   );

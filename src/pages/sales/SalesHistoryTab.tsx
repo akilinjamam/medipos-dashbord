@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Receipt } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,10 +14,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useListSalesQuery, type ListSalesQuery } from '@/services/saleApi';
+import { SortableHead } from '@/components/common/SortableHead';
+import { useTableSort } from '@/hooks/useTableSort';
+import { useListSalesQuery, type ListSalesQuery, type SaleSortField } from '@/services/saleApi';
+import { useSelectedBranch } from '@/features/ui/useSelectedBranch';
 import { getErrorMessage } from '@/lib/apiError';
 import { formatBDT, formatDate, formatNumber } from '@/lib/utils';
-import type { Branch, PaymentMethod } from '@/types/api';
+import type { PaymentMethod } from '@/types/api';
 import {
   paymentLabel,
   paymentVariant,
@@ -30,30 +33,39 @@ const LIMIT = 20;
 const PAYMENTS: PaymentMethod[] = ['cash', 'bkash', 'nagad', 'card', 'due'];
 
 export function SalesHistoryTab({
-  branches,
   productName,
   branchName,
 }: {
-  branches: Branch[];
   productName: (id: string) => string;
   branchName: (id: string) => string;
 }) {
-  const [branchId, setBranchId] = useState('');
+  const { branchParam } = useSelectedBranch();
   const [payment, setPayment] = useState<PaymentMethod | ''>('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
   const [openSaleId, setOpenSaleId] = useState<string | null>(null);
+  const { sortBy, sortDir, toggle } = useTableSort<SaleSortField>();
+
+  // Reset to the first page when the global branch scope changes.
+  useEffect(() => setPage(1), [branchParam]);
+
+  const onSort = (col: SaleSortField) => {
+    toggle(col);
+    setPage(1);
+  };
 
   const query = useMemo<ListSalesQuery>(
     () => ({
       page,
       limit: LIMIT,
-      branchId: branchId || undefined,
+      branchId: branchParam,
       from: from || undefined,
       to: to || undefined,
+      sortBy,
+      sortDir,
     }),
-    [page, branchId, from, to],
+    [page, branchParam, from, to, sortBy, sortDir],
   );
 
   const { data: sales = [], isLoading, isFetching, error } = useListSalesQuery(query);
@@ -68,7 +80,7 @@ export function SalesHistoryTab({
 
   return (
     <div>
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Label className="mb-1.5 block text-xs">From</Label>
           <Input
@@ -90,23 +102,6 @@ export function SalesHistoryTab({
               resetTo1();
             }}
           />
-        </div>
-        <div>
-          <Label className="mb-1.5 block text-xs">Branch</Label>
-          <Select
-            value={branchId}
-            onChange={(e) => {
-              setBranchId(e.target.value);
-              resetTo1();
-            }}
-          >
-            <option value="">All branches</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </Select>
         </div>
         <div>
           <Label className="mb-1.5 block text-xs">Payment</Label>
@@ -134,13 +129,29 @@ export function SalesHistoryTab({
             <TableHeader>
               <TableRow>
                 <TableHead>Invoice</TableHead>
-                <TableHead>Date</TableHead>
+                <SortableHead column="createdAt" label="Date" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
                 <TableHead>Branch</TableHead>
                 <TableHead>Payment</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Items</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead className="text-right">Due</TableHead>
+                <SortableHead
+                  column="totalAmount"
+                  label="Total"
+                  sortBy={sortBy}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                  className="text-right"
+                  align="right"
+                />
+                <SortableHead
+                  column="dueAmount"
+                  label="Due"
+                  sortBy={sortBy}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                  className="text-right"
+                  align="right"
+                />
               </TableRow>
             </TableHeader>
             <TableBody>

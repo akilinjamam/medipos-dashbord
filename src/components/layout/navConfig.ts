@@ -13,6 +13,7 @@ import {
   Bell,
   ArrowLeftRight,
   KeyRound,
+  Palette,
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@/types/api';
@@ -82,6 +83,7 @@ export const navSections: NavSection[] = [
         roles: ['owner', 'manager'],
       },
       { label: 'API Tokens', to: '/api-tokens', icon: KeyRound, roles: ['owner'], feature: 'apiAccess' },
+      { label: 'Branding', to: '/branding', icon: Palette, roles: ['owner'], feature: 'whiteLabeling' },
     ],
   },
   {

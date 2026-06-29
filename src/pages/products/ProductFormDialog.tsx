@@ -23,6 +23,11 @@ import {
 import { getErrorMessage, getFieldErrors } from '@/lib/apiError';
 import type { Product } from '@/types/api';
 
+// An empty number input is `''`, which `z.coerce.number()` would turn into 0
+// (so `.optional()` never applies). Map blanks to `undefined` first so leaving
+// an optional numeric field empty is genuinely "not provided".
+const emptyToUndefined = (v: unknown) => (v === '' || v === null ? undefined : v);
+
 // Mirrors server createProductSchema (product.validation.ts).
 const schema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
@@ -33,9 +38,9 @@ const schema = z.object({
   strength: z.string().trim().optional(),
   category: z.enum(['OTC', 'Rx', 'Controlled']),
   unit: z.string().trim().optional(),
-  unitsPerBox: z.coerce.number().int().positive().optional(),
+  unitsPerBox: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().optional()),
   barcode: z.string().trim().optional(),
-  reorderLevel: z.coerce.number().int().min(0).optional(),
+  reorderLevel: z.preprocess(emptyToUndefined, z.coerce.number().int().min(0).optional()),
 });
 
 type FormValues = z.input<typeof schema>;
@@ -146,7 +151,7 @@ export function ProductFormDialog({
             <Input type="number" {...register('unitsPerBox')} />
           </Field>
           <Field label="Barcode" error={errors.barcode?.message}>
-            <Input {...register('barcode')} />
+            <Input {...register('barcode')} placeholder="Auto-generated if left blank" />
           </Field>
           <Field label="Reorder level" error={errors.reorderLevel?.message}>
             <Input type="number" {...register('reorderLevel')} />

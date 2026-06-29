@@ -6,11 +6,15 @@ import type {
   ProductCategory,
 } from '@/types/api';
 
+export type ProductSortField = 'name' | 'category' | 'reorderLevel' | 'createdAt';
+
 export interface ListProductsQuery {
   page?: number;
   limit?: number;
   search?: string;
   category?: ProductCategory;
+  sortBy?: ProductSortField;
+  sortDir?: 'asc' | 'desc';
 }
 
 export interface ProductInput {

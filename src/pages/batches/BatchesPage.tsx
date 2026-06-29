@@ -56,9 +56,9 @@ export function BatchesPage() {
           />
         )}
         {tab === 'near-expiry' && (
-          <NearExpiryTab branches={branches} productName={productName} branchName={branchName} />
+          <NearExpiryTab productName={productName} branchName={branchName} />
         )}
-        {tab === 'low-stock' && <LowStockTab branches={branches} branchName={branchName} />}
+        {tab === 'low-stock' && <LowStockTab branchName={branchName} />}
         {tab === 'fefo' && <FefoTab products={products} branches={branches} />}
       </Card>
     </div>

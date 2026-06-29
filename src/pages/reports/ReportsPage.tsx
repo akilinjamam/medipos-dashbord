@@ -5,9 +5,9 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useHasRole } from '@/features/auth/hooks';
+import { useSelectedBranch } from '@/features/ui/useSelectedBranch';
 import { useLookups } from '@/pages/batches/useLookups';
 import type { DateRangeQuery } from '@/services/reportApi';
 import { SalesReportTab } from './SalesReportTab';
@@ -27,18 +27,18 @@ function defaultRange(): { from: string; to: string } {
 
 export function ReportsPage() {
   const isOwner = useHasRole(['owner']);
-  const { branches, productName, branchName } = useLookups();
+  const { productName, branchName } = useLookups();
+  const { branchParam } = useSelectedBranch();
 
   const [tab, setTab] = useState<TabKey>('sales');
   const init = useMemo(defaultRange, []);
   const [from, setFrom] = useState(init.from);
   const [to, setTo] = useState(init.to);
-  const [branchId, setBranchId] = useState('');
   const [rebuildOpen, setRebuildOpen] = useState(false);
 
   const range: DateRangeQuery = useMemo(
-    () => ({ from, to, branchId: branchId || undefined }),
-    [from, to, branchId],
+    () => ({ from, to, branchId: branchParam }),
+    [from, to, branchParam],
   );
 
   const tabs: { key: TabKey; label: string }[] = [
@@ -85,38 +85,25 @@ export function ReportsPage() {
       </div>
 
       <Card className="p-4">
-        <div className="mb-4 grid gap-3 sm:grid-cols-3">
-          {showRange && (
-            <>
-              <div>
-                <Label className="mb-1.5 block text-xs">From</Label>
-                <Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-              </div>
-              <div>
-                <Label className="mb-1.5 block text-xs">To</Label>
-                <Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-              </div>
-            </>
-          )}
-          <div className={showRange ? '' : 'sm:col-span-1'}>
-            <Label className="mb-1.5 block text-xs">Branch</Label>
-            <Select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-              <option value="">All branches</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </Select>
+        {showRange && (
+          <div className="mb-4 grid gap-3 sm:grid-cols-2 sm:max-w-md">
+            <div>
+              <Label className="mb-1.5 block text-xs">From</Label>
+              <Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+            </div>
+            <div>
+              <Label className="mb-1.5 block text-xs">To</Label>
+              <Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+            </div>
           </div>
-        </div>
+        )}
 
         {tab === 'sales' && <SalesReportTab range={range} />}
         {tab === 'profit-loss' && isOwner && <ProfitLossTab range={range} />}
         {tab === 'movers' && <MoversTab range={range} />}
         {tab === 'expiry' && (
           <ExpiryReportTab
-            branchId={branchId || undefined}
+            branchId={branchParam}
             productName={productName}
             branchName={branchName}
           />

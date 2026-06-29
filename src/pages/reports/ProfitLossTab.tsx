@@ -9,6 +9,7 @@ import {
   YAxis,
 } from 'recharts';
 import { KpiCard } from '@/components/dashboard/KpiCard';
+import { ChartReveal } from '@/components/common/ChartReveal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useProfitLossQuery, type DateRangeQuery } from '@/services/reportApi';
@@ -66,6 +67,7 @@ export function ProfitLossTab({ range }: { range: DateRangeQuery }) {
               No summarised data in this range yet.
             </p>
           ) : (
+            <ChartReveal className="w-full">
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={chartData} margin={{ left: -16, right: 8, top: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
@@ -84,6 +86,7 @@ export function ProfitLossTab({ range }: { range: DateRangeQuery }) {
                 <Bar dataKey="profit" fill="#10b981" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
+            </ChartReveal>
           )}
         </CardContent>
       </Card>

@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Sidebar, MobileSidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+import { Breadcrumbs } from './Breadcrumbs';
 import { SubscriptionBanner } from '@/components/subscription/SubscriptionBanner';
 
 /** Authenticated shell: desktop rail + mobile drawer + topbar, animated pages. */
@@ -37,6 +38,7 @@ export function DashboardLayout() {
               transition={{ duration: 0.18 }}
               className="mx-auto max-w-7xl"
             >
+              <Breadcrumbs />
               <Outlet />
             </motion.div>
           </AnimatePresence>

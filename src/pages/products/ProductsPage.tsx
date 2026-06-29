@@ -16,8 +16,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { DataTablePagination } from '@/components/common/DataTablePagination';
+import { SortableHead } from '@/components/common/SortableHead';
 import { useDebounce } from '@/hooks/useDebounce';
-import { useListProductsQuery } from '@/services/productApi';
+import { useTableSort } from '@/hooks/useTableSort';
+import { useListProductsQuery, type ProductSortField } from '@/services/productApi';
 import { getErrorMessage } from '@/lib/apiError';
 import type { Product, ProductCategory } from '@/types/api';
 import { ProductFormDialog } from './ProductFormDialog';
@@ -38,6 +40,12 @@ export function ProductsPage() {
   const [editing, setEditing] = useState<Product | null>(null);
 
   const debouncedSearch = useDebounce(search);
+  const { sortBy, sortDir, toggle } = useTableSort<ProductSortField>();
+
+  const onSort = (col: ProductSortField) => {
+    toggle(col);
+    setPage(1);
+  };
 
   const query = useMemo(
     () => ({
@@ -45,8 +53,10 @@ export function ProductsPage() {
       limit: LIMIT,
       search: debouncedSearch || undefined,
       category: category || undefined,
+      sortBy,
+      sortDir,
     }),
-    [page, debouncedSearch, category],
+    [page, debouncedSearch, category, sortBy, sortDir],
   );
 
   const { data, isLoading, isFetching, error } = useListProductsQuery(query);
@@ -113,11 +123,25 @@ export function ProductsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
+                  <SortableHead column="name" label="Name" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
                   <TableHead>Generic</TableHead>
-                  <TableHead>Category</TableHead>
+                  <SortableHead
+                    column="category"
+                    label="Category"
+                    sortBy={sortBy}
+                    sortDir={sortDir}
+                    onSort={onSort}
+                  />
                   <TableHead>Strength</TableHead>
-                  <TableHead className="text-right">Reorder lvl</TableHead>
+                  <SortableHead
+                    column="reorderLevel"
+                    label="Reorder lvl"
+                    sortBy={sortBy}
+                    sortDir={sortDir}
+                    onSort={onSort}
+                    className="text-right"
+                    align="right"
+                  />
                   <TableHead className="w-12" />
                 </TableRow>
               </TableHeader>

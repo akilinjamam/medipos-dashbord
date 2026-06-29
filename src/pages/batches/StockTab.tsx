@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/table';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useHasRole } from '@/features/auth/hooks';
+import { useSelectedBranch } from '@/features/ui/useSelectedBranch';
 import {
   useListBatchesQuery,
   useDeleteBatchMutation,
@@ -38,8 +39,8 @@ export function StockTab({
   branchName: (id: string) => string;
 }) {
   const canMutate = useHasRole(['owner', 'manager']);
+  const { branchId } = useSelectedBranch();
   const [productId, setProductId] = useState('');
-  const [branchId, setBranchId] = useState('');
   const [inStock, setInStock] = useState<'all' | 'true' | 'false'>('all');
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -90,14 +91,6 @@ export function StockTab({
           {products.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
-            </option>
-          ))}
-        </Select>
-        <Select value={branchId} onChange={(e) => setBranchId(e.target.value)} className="sm:w-48">
-          <option value="">All branches</option>
-          {branches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
             </option>
           ))}
         </Select>

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
-import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -12,28 +11,26 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useNearExpiryBatchesQuery } from '@/services/batchApi';
+import { useSelectedBranch } from '@/features/ui/useSelectedBranch';
 import { getErrorMessage } from '@/lib/apiError';
 import { formatBDT, formatDate, formatNumber } from '@/lib/utils';
-import type { Branch } from '@/types/api';
 import { expiryBadgeVariant, expiryLabel, expiryStatus } from './expiry';
 
 const WINDOWS = [30, 60, 90] as const;
 
 export function NearExpiryTab({
-  branches,
   productName,
   branchName,
 }: {
-  branches: Branch[];
   productName: (id: string) => string;
   branchName: (id: string) => string;
 }) {
   const [withinDays, setWithinDays] = useState<number>(30);
-  const [branchId, setBranchId] = useState('');
+  const { branchParam } = useSelectedBranch();
 
   const query = useMemo(
-    () => ({ withinDays, branchId: branchId || undefined }),
-    [withinDays, branchId],
+    () => ({ withinDays, branchId: branchParam }),
+    [withinDays, branchParam],
   );
 
   const { data: batches = [], isLoading, isFetching, error } = useNearExpiryBatchesQuery(query);
@@ -58,14 +55,6 @@ export function NearExpiryTab({
             </button>
           ))}
         </div>
-        <Select value={branchId} onChange={(e) => setBranchId(e.target.value)} className="sm:w-48">
-          <option value="">All branches</option>
-          {branches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </Select>
         <div className="flex-1" />
         {!isLoading && (
           <span className="text-sm text-muted-foreground">

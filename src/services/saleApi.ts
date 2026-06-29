@@ -6,6 +6,8 @@ import type {
   StoredObject,
 } from '@/types/api';
 
+export type SaleSortField = 'createdAt' | 'totalAmount' | 'dueAmount';
+
 export interface ListSalesQuery {
   page?: number;
   limit?: number;
@@ -15,6 +17,8 @@ export interface ListSalesQuery {
   from?: string;
   /** ISO date (inclusive upper bound). */
   to?: string;
+  sortBy?: SaleSortField;
+  sortDir?: 'asc' | 'desc';
 }
 
 export interface ListReturnsQuery {

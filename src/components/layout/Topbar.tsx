@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/features/auth/hooks';
 import { useLogout } from '@/features/auth/useLogout';
 import { useTheme } from '@/components/theme/useTheme';
+import { BranchSwitcher } from './BranchSwitcher';
 
 const planVariant: Record<string, 'secondary' | 'default' | 'success'> = {
   silver: 'secondary',
@@ -66,6 +67,7 @@ export function Topbar({
       </div>
 
       <div className="flex items-center gap-2">
+        <BranchSwitcher />
         <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle theme">
           {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         </Button>

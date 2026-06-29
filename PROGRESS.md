@@ -3,7 +3,7 @@
 Snapshot of `TASKS.md` status as of **2026-06-24**.
 Legend: ✅ done · 🟡 partial · ⬜ not started
 
-> Verification: `npm run build` (tsc + vite) ✅, `npm run lint` ✅, `npm test` (8 tests) ✅.
+> Verification: `npm run build` (tsc + vite) ✅, `npm run lint` ✅, `npm test` (35 tests) ✅.
 
 ---
 
@@ -31,7 +31,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 | ✅ | Access token in memory; silent refresh on 401 (single-flight mutex) |
 | ✅ | Hydrate on boot (`/auth/me` + `/tenants/me` for plan/tenant — endpoint added server-side) |
 | ✅ | Logout (`POST /auth/logout`) + cache reset |
-| 🟡 | App shell: collapsible sidebar, mobile drawer, topbar (tenant name, plan badge, user menu), toasts — **breadcrumb still TBD** |
+| ✅ | App shell: collapsible sidebar, mobile drawer, topbar (tenant name, plan badge, branch switcher, user menu), toasts, **breadcrumbs** (route-derived, nav-label-driven) |
 | ✅ | Role-based nav (role + plan-feature filtered) |
 | ✅ | Home dashboard (`/reports/dashboard`) — KPI cards, low-stock/expiry, receivable/payable, top movers, Recharts trend |
 
@@ -74,29 +74,26 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 
 | Status | Task |
 |---|---|
-| ⬜ | Branches CRUD (plan `branches`-gated) |
-| ⬜ | Users/staff CRUD (role+branch, soft-delete, `userLimit`) |
-| ⬜ | Suppliers CRUD + due settlement |
-| ⬜ | Purchase orders |
-| ⬜ | Goods receipt (transactional) |
-| ⬜ | Branch switcher / scoping |
-| ⬜ | Customers & due ledger |
-| ⬜ | SMS / notifications (Gold+ `smsAlerts`-gated) |
+| ✅ | Branches CRUD — list w/ plan-limit usage, create/edit dialog, main-branch flag |
+| ✅ | Users/staff CRUD — role+branch, password set/reset, soft-delete (owner), reactivate, `userLimit` seat counter |
+| ✅ | Suppliers CRUD + due settlement (shared `<SettleDueDialog>`, total-payable summary) |
+| ✅ | Purchase orders — multi-line PO form (RHF `useFieldArray`), branch/supplier/status filters |
+| ✅ | Goods receipt (transactional) — receive/cancel from PO detail drawer; invalidates Batch + Supplier caches |
+| ✅ | Branch switcher / scoping — global topbar `<BranchSwitcher>` (persisted via `uiSlice` + `useSelectedBranch`) scopes batches/sales/reports/purchases/transfers; hidden for single-branch tenants |
+| ✅ | Customers & due ledger — search + has-due filter, settle due, total-receivable summary |
+| ✅ | SMS / notifications (Gold+ `smsAlerts`) — manual expiry-alert + due-reminder triggers |
 
-> Note: `/branches`, `/users`, `/suppliers`, `/purchases`, `/customers`, `/notifications`
-> routes + nav entries (role/feature-gated) exist as placeholders.
+> Customer **prescription history** read/export is Platinum (Phase 3) — deferred.
 
 ## Phase 3 — Platinum
 
 | Status | Task |
 |---|---|
-| ⬜ | Cross-branch stock transfer (`/transfers`) |
-| ⬜ | BI dashboard (advanced charts) |
-| ⬜ | Prescription history (Platinum-gated) |
-| ⬜ | API access / tokens (`/api-tokens`, owner-only, `apiAccess`-gated) |
-| ⬜ | White-labeling (`/tenants/branding`, Platinum) |
-
-> Note: `/transfers` and `/api-tokens` routes + nav exist as placeholders.
+| ✅ | Cross-branch stock transfer (`/transfers`) — source-batch → dest-branch form, history log |
+| ✅ | BI dashboard (advanced charts) — fixed home dashboard to the real `/reports/dashboard` shape; sales+profit area trend (from `/reports/sales`), horizontal top-movers bar chart |
+| ✅ | Prescription history (Platinum-gated) — per-customer drawer (view + add + CSV export) on Customers |
+| ✅ | API access / tokens (`/api-tokens`, owner-only, `apiAccess`) — issue (show-once secret + copy), list, revoke |
+| ✅ | White-labeling (`/branding`, Platinum) — branding form + live invoice preview |
 
 ## Cross-cutting / polish
 
@@ -104,13 +101,13 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 |---|---|
 | ✅ | Plan-feature gating helper (`<FeatureGate>` / `useFeature` + `PLAN_FEATURES` mirror) |
 | ✅ | Role gating helper (`<RequireRole>` / `useHasRole`) |
-| 🟡 | framer-motion: page transitions ✅, sidebar/drawer ✅; modal/drawer uses CSS anim, chart reveals not done |
+| ✅ | framer-motion: page transitions ✅, sidebar/drawer ✅, chart reveals ✅ (`<ChartReveal>` on dashboard + profit/loss charts); modal/sheet use CSS anim |
 | ✅ | Global error handling → toast, mapped to server `ApiError`/Zod shape (`lib/apiError.ts` + sonner) |
-| 🟡 | Data-table conventions: pagination ✅, skeletons ✅, empty states ✅, filter ✅; **server-side sort TBD** |
-| 🟡 | Forms: RHF + zod mirroring server validation — login + products done; others as built |
+| ✅ | Data-table conventions: pagination ✅, skeletons ✅, empty states ✅, filter ✅; server-side **sort** ✅ (allow-listed columns via `useTableSort` + `<SortableHead>`) on products, sales, suppliers, customers, purchases. (TanStack wrapper still optional) |
+| ✅ | Forms: RHF + zod mirroring server validation — products, batches, branches, users, suppliers, customers, purchases, branding (small dialogs use plain state) |
 | ✅ | Dark mode (theme toggle) + responsive (mobile sidebar drawer) |
 | 🟡 | Build as static SPA, env-driven `VITE_API_URL` ✅; **nginx/aaPanel deploy config TBD** |
-| 🟡 | Tests: unit (apiError, PLAN_FEATURES) ✅; **RTL guards/forms + smoke E2E TBD** |
+| 🟡 | Tests: unit (apiError, PLAN_FEATURES, authSlice, useTableSort) ✅ + RTL (RequireRole, FeatureGate, SettleDueDialog, Breadcrumbs) ✅ — 35 tests. Smoke E2E **scaffolded** (Playwright + `e2e/` seeding global-setup + journey spec, `npm run test:e2e`) but **not yet verified green** — finish later. It already surfaced + fixed a real product-form bug (empty optional number → validation failure) |
 
 ---
 
@@ -124,11 +121,40 @@ features work end-to-end:
 - ✅ **Global Mongoose `toJSON` transform** (`_id → id`, drop `__v`, strip
   `passwordHash`) so list responses (products, etc.) expose a clean `id`.
 - ✅ **CORS** — added `http://localhost:5174` (dashboard dev origin) to `CORS_ORIGINS`.
+- ✅ **Server-side list sort** — `buildSort` helper + `sortDirSchema` in `utils/validators`.
+  Allow-listed `sortBy`/`sortDir` on the `products` (`name`/`category`/`reorderLevel`/
+  `createdAt`), `sales` (`createdAt`/`totalAmount`/`dueAmount`), `suppliers`
+  (`name`/`dueBalance`/`createdAt`), `customers` (`name`/`dueBalance`/`createdAt`)
+  and `purchases` (`createdAt`/`totalAmount`) list endpoints, each defaulting to
+  its previous order. `suppliers` gained a `listSuppliersQuerySchema` (it took no
+  query before). Product cache key includes the sort.
 
 ---
 
 ## Next up
-**Phase 2 — Multi-branch, staff, suppliers, purchasing (Gold)** — Branches CRUD
-(plan `branches`-gated), Users/staff CRUD (role+branch, soft-delete, `userLimit`),
-Suppliers CRUD + due settlement, Purchase orders + goods receipt, Customers &
-due ledger, and SMS/notifications (Gold+ `smsAlerts`-gated).
+All feature phases (0 → 3) are built; every route is a real page. The branch
+switcher, breadcrumbs, chart reveals, RTL/unit tests, and server-side sort
+(products + sales) are all **done**. What genuinely remains:
+
+- **Finish the smoke E2E** — re-run `npm run test:e2e` after the product-form fix
+  and confirm green, then mark it ✅ (harness + spec already written under `e2e/`).
+- **TanStack data-table wrapper** (optional DX cleanup; current shadcn table works).
+- (Batches list sort is the only remaining list without sortable headers — its
+  default FEFO/expiry order is usually what you want, so left as-is.)
+- **Deploy config** (nginx/aaPanel) — deferred while running locally.
+
+**Server follow-up still open:** the SSLCommerz `payment-return` redirect route
+(see Phase 1.5 note) so the `?payment=` banner loop closes end-to-end.
+
+### Bug fixes this session
+- **ProductFormDialog**: optional numeric fields (`unitsPerBox`, `reorderLevel`)
+  now map empty → `undefined` before `z.coerce.number()`, so leaving them blank no
+  longer fails validation (`''` was coercing to `0`, defeating `.optional()` /
+  `.positive()`). Surfaced by the smoke E2E.
+- **Server `Product` barcode index** (`product.model.ts`): the unique barcode index
+  was a compound **`sparse`** index, which doesn't skip barcode-less products
+  (because `tenantId` is always present) — so the *second* product saved without a
+  barcode 409'd on `{ tenant, null }`. Switched to a **partial** index
+  (`partialFilterExpression: { barcode: { $type: 'string' } }`), same pattern as
+  `Sale.clientUuid`. Required a one-time DB migration: drop the stale
+  `tenantId_1_barcode_1` index so the corrected one rebuilds (done).

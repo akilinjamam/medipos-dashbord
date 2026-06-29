@@ -89,6 +89,8 @@ export const apiTags = [
   'Report',
   'Subscription',
   'Notification',
+  'ApiToken',
+  'Branding',
 ] as const;
 
 export const api = createApi({

@@ -12,7 +12,15 @@ import { BatchesPage } from '@/pages/batches/BatchesPage';
 import { SalesPage } from '@/pages/sales/SalesPage';
 import { ReportsPage } from '@/pages/reports/ReportsPage';
 import { SubscriptionPage } from '@/pages/subscription/SubscriptionPage';
-import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { BranchesPage } from '@/pages/branches/BranchesPage';
+import { UsersPage } from '@/pages/users/UsersPage';
+import { SuppliersPage } from '@/pages/suppliers/SuppliersPage';
+import { PurchasesPage } from '@/pages/purchases/PurchasesPage';
+import { CustomersPage } from '@/pages/customers/CustomersPage';
+import { NotificationsPage } from '@/pages/notifications/NotificationsPage';
+import { TransfersPage } from '@/pages/transfers/TransfersPage';
+import { ApiTokensPage } from '@/pages/apiTokens/ApiTokensPage';
+import { BrandingPage } from '@/pages/branding/BrandingPage';
 import { UpgradePage } from '@/pages/UpgradePage';
 import { ForbiddenPage } from '@/pages/errors/ForbiddenPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
@@ -39,27 +47,30 @@ export default function App() {
           <Route path="sales" element={<SalesPage />} />
           <Route element={<RequireRole roles={['owner', 'manager']} />}>
             <Route path="reports" element={<ReportsPage />} />
-            <Route path="suppliers" element={<PlaceholderPage title="Suppliers" phase="Phase 2" />} />
-            <Route path="purchases" element={<PlaceholderPage title="Purchase Orders" phase="Phase 2" />} />
-            <Route path="transfers" element={<PlaceholderPage title="Stock Transfers" phase="Phase 3" />} />
+            <Route path="suppliers" element={<SuppliersPage />} />
+            <Route path="purchases" element={<PurchasesPage />} />
+            <Route path="transfers" element={<TransfersPage />} />
           </Route>
 
           {/* People */}
-          <Route path="customers" element={<PlaceholderPage title="Customers" phase="Phase 2" />} />
+          <Route path="customers" element={<CustomersPage />} />
           <Route element={<RequireRole roles={['owner', 'manager']} />}>
-            <Route path="users" element={<PlaceholderPage title="Staff" phase="Phase 2" />} />
+            <Route path="users" element={<UsersPage />} />
             <Route path="subscription" element={<SubscriptionPage />} />
           </Route>
           <Route element={<RequireRole roles={['owner']} />}>
-            <Route path="branches" element={<PlaceholderPage title="Branches" phase="Phase 2" />} />
+            <Route path="branches" element={<BranchesPage />} />
             <Route element={<FeatureGate feature="apiAccess" />}>
-              <Route path="api-tokens" element={<PlaceholderPage title="API Tokens" phase="Phase 3" />} />
+              <Route path="api-tokens" element={<ApiTokensPage />} />
+            </Route>
+            <Route element={<FeatureGate feature="whiteLabeling" />}>
+              <Route path="branding" element={<BrandingPage />} />
             </Route>
           </Route>
 
           {/* Notifications (Gold+) */}
           <Route element={<FeatureGate feature="smsAlerts" />}>
-            <Route path="notifications" element={<PlaceholderPage title="Notifications" phase="Phase 2" />} />
+            <Route path="notifications" element={<NotificationsPage />} />
           </Route>
 
           {/* In-app status pages */}

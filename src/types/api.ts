@@ -100,7 +100,79 @@ export interface Branch {
   tenantId: string;
   name: string;
   address?: string;
+  phone?: string;
   isMainBranch: boolean;
+  isActive?: boolean;
+}
+
+/** Staff member (GET /api/v1/users). Password hash never leaves the server. */
+export interface Staff {
+  id: string;
+  tenantId: string;
+  name: string;
+  phone: string;
+  email?: string;
+  role: Role;
+  branchId?: string;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface Supplier {
+  id: string;
+  tenantId: string;
+  name: string;
+  phone?: string;
+  address?: string;
+  /** Outstanding payable to this supplier. */
+  dueBalance: number;
+  isActive: boolean;
+}
+
+export interface Prescription {
+  date?: string;
+  doctorName?: string;
+  notes?: string;
+  fileKey?: string;
+}
+
+export interface Customer {
+  id: string;
+  tenantId: string;
+  name: string;
+  phone?: string;
+  /** Outstanding receivable from this customer. */
+  dueBalance: number;
+  prescriptionHistory?: Prescription[];
+  isActive: boolean;
+}
+
+export type PurchaseStatus = 'pending' | 'received' | 'cancelled';
+export type PurchasePaymentStatus = 'unpaid' | 'partial' | 'paid';
+
+export interface PurchaseItem {
+  productId: string;
+  batchNo: string;
+  qty: number;
+  costPrice: number;
+  sellPrice: number;
+  expiryDate: string;
+}
+
+export interface Purchase {
+  id: string;
+  tenantId: string;
+  branchId: string;
+  supplierId: string;
+  items: PurchaseItem[];
+  totalAmount: number;
+  amountPaid: number;
+  status: PurchaseStatus;
+  paymentStatus: PurchasePaymentStatus;
+  receivedAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Product {
@@ -275,17 +347,69 @@ export interface MoverRow {
   revenue: number;
 }
 
+/** A cross-branch stock movement (GET/POST /api/v1/transfers). */
+export interface StockTransfer {
+  id: string;
+  tenantId: string;
+  productId: string;
+  fromBranchId: string;
+  toBranchId: string;
+  fromBatchId: string;
+  toBatchId: string;
+  batchNo: string;
+  expiryDate: string;
+  qty: number;
+  performedBy: string;
+  note?: string;
+  createdAt: string;
+}
+
+/** A programmatic API token (GET /api/v1/api-tokens). Secret is shown once only. */
+export interface ApiToken {
+  id: string;
+  name: string;
+  prefix: string;
+  role: Role;
+  lastUsedAt?: string;
+  expiresAt?: string;
+  revokedAt?: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+/** Tenant white-label branding (GET/PUT /api/v1/tenants/branding — Platinum). */
+export interface TenantBranding {
+  businessName?: string;
+  logoUrl?: string;
+  primaryColor?: string;
+  addressLine?: string;
+  phone?: string;
+  invoiceFooter?: string;
+}
+
+/** GET /api/v1/customers/:id/prescriptions (Platinum). */
+export interface PrescriptionHistory {
+  customerId: string;
+  name: string;
+  phone?: string;
+  prescriptions: Prescription[];
+}
+
 /** Shape of GET /api/v1/reports/dashboard (best-effort — fields optional). */
 export interface DashboardReport {
-  todaySales?: number;
-  todayProfit?: number;
-  todayTransactions?: number;
+  period?: { from: string; to: string };
+  totals?: {
+    revenue: number;
+    cost: number;
+    grossProfit: number;
+    due: number;
+    transactions: number;
+  };
   lowStockCount?: number;
   nearExpiryCount?: number;
-  receivable?: number;
-  payable?: number;
-  topMovers?: Array<{ productId: string; name: string; quantity: number; revenue?: number }>;
-  salesTrend?: Array<{ date: string; sales: number; profit?: number }>;
+  topMovers?: Array<{ productId: string; name?: string; unitsSold: number; revenue: number }>;
+  outstandingReceivable?: number;
+  outstandingPayable?: number;
 }
 
 /** Normalised server error surfaced to UI (mapped in services/api.ts). */

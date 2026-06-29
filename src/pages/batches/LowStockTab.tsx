@@ -1,6 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { PackageX } from 'lucide-react';
-import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -12,33 +11,19 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useLowStockBatchesQuery } from '@/services/batchApi';
+import { useSelectedBranch } from '@/features/ui/useSelectedBranch';
 import { getErrorMessage } from '@/lib/apiError';
 import { formatNumber } from '@/lib/utils';
-import type { Branch } from '@/types/api';
 
-export function LowStockTab({
-  branches,
-  branchName,
-}: {
-  branches: Branch[];
-  branchName: (id: string) => string;
-}) {
-  const [branchId, setBranchId] = useState('');
-  const query = useMemo(() => ({ branchId: branchId || undefined }), [branchId]);
+export function LowStockTab({ branchName }: { branchName: (id: string) => string }) {
+  const { branchParam } = useSelectedBranch();
+  const query = useMemo(() => ({ branchId: branchParam }), [branchParam]);
 
   const { data: rows = [], isLoading, isFetching, error } = useLowStockBatchesQuery(query);
 
   return (
     <div>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Select value={branchId} onChange={(e) => setBranchId(e.target.value)} className="sm:w-48">
-          <option value="">All branches</option>
-          {branches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </Select>
         <div className="flex-1" />
         {!isLoading && (
           <span className="text-sm text-muted-foreground">

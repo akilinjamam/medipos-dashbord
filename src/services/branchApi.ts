@@ -1,10 +1,17 @@
 import { api } from './api';
 import type { Branch, DataResponse } from '@/types/api';
 
+export interface BranchInput {
+  name: string;
+  address?: string;
+  phone?: string;
+  isMainBranch?: boolean;
+}
+
 /**
  * Branches. The server returns the full list (no pagination) since a tenant's
- * branch count is plan-capped and small. Used both by the Branches page and as
- * a lookup/picker for batch/stock screens.
+ * branch count is plan-capped and small. Mutations are owner/manager only; the
+ * numeric `branchLimit` is enforced server-side (surface the error).
  */
 export const branchApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -19,7 +26,22 @@ export const branchApi = api.injectEndpoints({
             ]
           : [{ type: 'Branch' as const, id: 'LIST' }],
     }),
+
+    createBranch: builder.mutation<Branch, BranchInput>({
+      query: (body) => ({ url: '/branches', method: 'POST', body }),
+      transformResponse: (res: DataResponse<Branch>) => res.data,
+      invalidatesTags: [{ type: 'Branch', id: 'LIST' }],
+    }),
+
+    updateBranch: builder.mutation<Branch, { id: string; body: Partial<BranchInput> & { isActive?: boolean } }>({
+      query: ({ id, body }) => ({ url: `/branches/${id}`, method: 'PATCH', body }),
+      transformResponse: (res: DataResponse<Branch>) => res.data,
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: 'Branch', id },
+        { type: 'Branch', id: 'LIST' },
+      ],
+    }),
   }),
 });
 
-export const { useListBranchesQuery } = branchApi;
+export const { useListBranchesQuery, useCreateBranchMutation, useUpdateBranchMutation } = branchApi;

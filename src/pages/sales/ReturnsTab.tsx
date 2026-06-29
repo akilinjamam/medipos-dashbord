@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Undo2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet } from '@/components/ui/sheet';
 import {
@@ -14,39 +13,38 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useListReturnsQuery, type ListReturnsQuery } from '@/services/saleApi';
+import { useSelectedBranch } from '@/features/ui/useSelectedBranch';
 import { getErrorMessage } from '@/lib/apiError';
 import { formatBDT, formatDate, formatNumber } from '@/lib/utils';
-import type { Branch, SaleReturn } from '@/types/api';
+import type { SaleReturn } from '@/types/api';
 import { lineNet } from './saleMeta';
 
 export function ReturnsTab({
-  branches,
   productName,
   branchName,
 }: {
-  branches: Branch[];
   productName: (id: string) => string;
   branchName: (id: string) => string;
 }) {
-  const [branchId, setBranchId] = useState('');
+  const { branchParam } = useSelectedBranch();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [open, setOpen] = useState<SaleReturn | null>(null);
 
   const query = useMemo<ListReturnsQuery>(
     () => ({
-      branchId: branchId || undefined,
+      branchId: branchParam,
       from: from || undefined,
       to: to || undefined,
     }),
-    [branchId, from, to],
+    [branchParam, from, to],
   );
 
   const { data: returns = [], isLoading, isFetching, error } = useListReturnsQuery(query);
 
   return (
     <div>
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">
         <div>
           <Label className="mb-1.5 block text-xs">From</Label>
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -54,17 +52,6 @@ export function ReturnsTab({
         <div>
           <Label className="mb-1.5 block text-xs">To</Label>
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        </div>
-        <div>
-          <Label className="mb-1.5 block text-xs">Branch</Label>
-          <Select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            <option value="">All branches</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </Select>
         </div>
       </div>
 

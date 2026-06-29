@@ -28,9 +28,9 @@
 
 - [x] **Login** (`POST /api/v1/auth/login`) — reject `cashier` role (POS-only) with a clear message
 - [x] Access token in memory; **silent refresh** on 401 (`POST /api/v1/auth/refresh`, `credentials:'include'`)
-- [~] Hydrate session on boot (`GET /api/v1/auth/me` → user, role, tenant, plan, branch) — `/me` gives user/role/branch; plan/tenant read via `/tenants/me` (server endpoint may need adding)
+- [x] Hydrate session on boot (`GET /api/v1/auth/me` → user, role, branch) + plan/tenant via `GET /api/v1/tenants/me` (server endpoint added)
 - [x] **Logout** (`POST /api/v1/auth/logout`)
-- [x] **App shell**: collapsible sidebar nav, topbar (tenant name, plan badge, user menu), toasts (breadcrumb TBD)
+- [x] **App shell**: collapsible sidebar nav, topbar (tenant name, plan badge, branch switcher, user menu), toasts, **breadcrumbs** (route-derived from nav labels)
 - [x] **Role-based nav** — owner sees everything incl. profit/loss; manager sees operations; sections hidden by plan feature
 - [x] **Home dashboard** (`GET /api/v1/reports/dashboard`) — KPI cards (today's sales/profit), low-stock & expiry counts, receivable/payable, top movers; charts via Recharts
 
@@ -61,34 +61,34 @@
 
 ## Phase 2 — Multi-branch, staff, suppliers, purchasing (Gold)
 
-- [ ] **Branches CRUD** (`/api/v1/branches`) — gated by plan `branches` limit; enforce single main branch (server enforces limit; surface errors)
-- [ ] **Users/staff CRUD** (`/api/v1/users`) — invite/create, assign role + branch, soft-delete (`isActive`), respect `userLimit`
-- [ ] **Suppliers CRUD** (`/api/v1/suppliers`) + **due settlement** (record payments against supplier due)
-- [ ] **Purchase orders** (`/api/v1/purchases`) — create PO (items: product, batchNo, qty, costPrice, expiry), list, status
-- [ ] **Goods receipt** — receive a PO (server runs a transaction: creates batches, raises supplier due); reflect new stock + payable
-- [ ] **Branch switcher / scoping** in lists where relevant
-- [ ] **Customers & due ledger** (`/api/v1/customers`) — CRUD, due balance ledger, payments
-- [ ] **SMS / notifications** (Gold+ `smsAlerts`) — view scheduled alert config; manual trigger (`/api/v1/notifications`); plan-gate the section
+- [x] **Branches CRUD** (`/api/v1/branches`) — plan-limit usage indicator, create/edit, main-branch flag; server enforces the limit and errors surface
+- [x] **Users/staff CRUD** (`/api/v1/users`) — create w/ password, assign role + branch, password reset on edit, soft-delete (`DELETE`, owner-only), reactivate via edit, `userLimit` seat counter
+- [x] **Suppliers CRUD** (`/api/v1/suppliers`) + **due settlement** (`/:id/settle-due`, shared `<SettleDueDialog>`)
+- [x] **Purchase orders** (`/api/v1/purchases`) — multi-line PO form (product, batchNo, qty, cost/sell, expiry), list w/ branch/supplier/status filters
+- [x] **Goods receipt** — receive/cancel from the PO detail drawer (`/:id/receive`, `/:id/cancel`); receive invalidates Batch + Supplier caches so stock + payable refresh
+- [x] **Branch switcher / scoping** — global topbar `<BranchSwitcher>` backed by `uiSlice` + `useSelectedBranch` (persisted to localStorage); batches, sales, returns, reports, purchases and transfers all scope to it. Hidden for single-branch tenants; auto-resets if the selected branch disappears
+- [x] **Customers & due ledger** (`/api/v1/customers`) — CRUD, search + has-due filter, settle due, total-receivable summary
+- [x] **SMS / notifications** (Gold+ `smsAlerts`) — manual expiry-alert + due-reminder triggers (`/api/v1/notifications/*`); section plan-gated via `<FeatureGate feature="smsAlerts">`
 
 ## Phase 3 — Platinum
 
-- [ ] **Cross-branch stock transfer** (`/api/v1/transfers`) — initiate transfer (source→dest), list/history (transactional, FEFO-preserving on server)
-- [ ] **BI dashboard (advanced)** — richer charts on `/api/v1/reports/dashboard` data; trend lines, comparisons
-- [ ] **Prescription history** (`/api/v1/customers` prescription read/export — Platinum-gated) — per-customer history view + export
-- [ ] **API access / tokens** (`/api/v1/api-tokens`, owner-only, `apiAccess`) — issue / list / revoke `mpk_` tokens, show once on creation
-- [ ] **White-labeling** (`GET/PATCH /api/v1/tenants/branding`, Platinum) — upload logo, set colours/business name/footer; live preview of invoice branding
+- [x] **Cross-branch stock transfer** (`/api/v1/transfers`) — source-batch → dest-branch transfer form (qty-capped, excludes origin branch), history list with branch filter
+- [x] **BI dashboard (advanced)** — corrected the home dashboard to the real `/reports/dashboard` shape; sales+profit area trend (from `/reports/sales` per-day), horizontal top-movers bar chart, receivable/payable
+- [x] **Prescription history** (`/api/v1/customers/:id/prescriptions` read + add — Platinum-gated via `useFeature`) — per-customer drawer with add form + client-side CSV export
+- [x] **API access / tokens** (`/api/v1/api-tokens`, owner-only, `apiAccess`) — issue / list / revoke; plaintext token shown once with copy-to-clipboard
+- [x] **White-labeling** (`GET/PUT /api/v1/tenants/branding`, Platinum) — businessName/logoUrl/primaryColor/address/phone/footer form with a live invoice preview (logo upload deferred — server takes a `logoUrl`, so it's a URL field for now)
 
 ## Cross-cutting / polish
 
-- [ ] **Plan-feature gating helper** — single hook/`<FeatureGate feature="...">` reading tenant plan from `/me` (mirror server's single `PLAN_FEATURES` map philosophy — don't scatter `if (plan===...)`)
-- [ ] **Role gating helper** — `<RequireRole roles={['owner']}>` for profit/loss, user mgmt, tokens, etc.
-- [ ] **framer-motion**: page transitions, sidebar, modal/drawer, chart reveals
-- [ ] Global error handling → toast, mapped to server `ApiError`/Zod error shape
-- [ ] Data-table conventions: server-side pagination/sort/filter (match server pagination validators), skeletons, empty states
-- [ ] Forms: react-hook-form + zod schemas mirroring server `*.validation.ts`
-- [ ] Dark mode (shadcn theming), responsive (manager may use a tablet)
-- [ ] Build as static SPA behind nginx (VPS/aaPanel); env-driven `VITE_API_URL`
-- [ ] Tests: Vitest + RTL for guards/forms/reducers; smoke E2E for login → create product → record purchase → see report
+- [x] **Plan-feature gating helper** — `<FeatureGate feature="...">` / `useFeature` + client `PLAN_FEATURES` mirror (used across notifications, transfers, api-tokens, branding, prescriptions)
+- [x] **Role gating helper** — `<RequireRole>` / `useHasRole` (profit/loss, staff, branches, tokens, settle-due, etc.)
+- [x] **framer-motion**: page transitions ✅, sidebar/drawer ✅, chart reveals ✅ (`<ChartReveal>` fade+slide on the dashboard area/bar charts and the profit/loss chart, pairing with Recharts' own draw animation; respects reduced-motion); modal + sheet use CSS animations
+- [x] Global error handling → toast, mapped to server `ApiError`/Zod shape (`lib/apiError.ts` + sonner)
+- [x] Data-table conventions: server-side pagination ✅ (sales/products), filters ✅, skeletons ✅, empty states ✅; server-side **sort** ✅ on products, sales, suppliers, customers, purchases (allow-listed `sortBy`/`sortDir` on the server; `useTableSort` + `<SortableHead>` tri-state headers on the client). Batches keeps its fixed FEFO/expiry order; TanStack wrapper still optional
+- [x] Forms: react-hook-form + zod mirroring server `*.validation.ts` (products, batches, branches, users, suppliers, customers, purchases, branding; lightweight dialogs use plain state)
+- [x] Dark mode (theme toggle) + responsive (mobile sidebar drawer)
+- [ ] Build as static SPA behind nginx (VPS/aaPanel); env-driven `VITE_API_URL` — **deferred (running locally for now)**
+- [~] Tests: Vitest + RTL for guards/forms/reducers ✅ (authSlice, useTableSort, RequireRole, FeatureGate, SettleDueDialog, Breadcrumbs — 35 tests via `src/test/utils.tsx` store helper). **Smoke E2E scaffolded** with Playwright (`e2e/global-setup.ts` seeds a tenant via the API; `e2e/smoke.spec.ts` runs login → create product → record + receive purchase → expiry report; `npm run test:e2e`) — **written but not yet verified green; finish later**. It already caught + fixed a real product-form validation bug
 
 ---
 
