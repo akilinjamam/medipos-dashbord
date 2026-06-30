@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Search, Pencil, Pill } from 'lucide-react';
+import { Plus, Search, Pencil, Pill, Barcode } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,7 @@ import { useListProductsQuery, type ProductSortField } from '@/services/productA
 import { getErrorMessage } from '@/lib/apiError';
 import type { Product, ProductCategory } from '@/types/api';
 import { ProductFormDialog } from './ProductFormDialog';
+import { BarcodeLabelDialog } from './BarcodeLabelDialog';
 
 const categoryVariant: Record<ProductCategory, 'secondary' | 'default' | 'destructive'> = {
   OTC: 'secondary',
@@ -38,6 +39,8 @@ export function ProductsPage() {
   const [page, setPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [barcodeOpen, setBarcodeOpen] = useState(false);
+  const [barcodeProduct, setBarcodeProduct] = useState<Product | null>(null);
 
   const debouncedSearch = useDebounce(search);
   const { sortBy, sortDir, toggle } = useTableSort<ProductSortField>();
@@ -70,6 +73,10 @@ export function ProductsPage() {
   const openEdit = (product: Product) => {
     setEditing(product);
     setDialogOpen(true);
+  };
+  const openBarcode = (product: Product) => {
+    setBarcodeProduct(product);
+    setBarcodeOpen(true);
   };
 
   return (
@@ -142,7 +149,7 @@ export function ProductsPage() {
                     className="text-right"
                     align="right"
                   />
-                  <TableHead className="w-12" />
+                  <TableHead className="w-24" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -187,9 +194,24 @@ export function ProductsPage() {
                         {p.reorderLevel ?? '—'}
                       </TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(p)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Print barcode"
+                            onClick={() => openBarcode(p)}
+                          >
+                            <Barcode className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Edit product"
+                            onClick={() => openEdit(p)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -210,6 +232,11 @@ export function ProductsPage() {
       </Card>
 
       <ProductFormDialog open={dialogOpen} onOpenChange={setDialogOpen} product={editing} />
+      <BarcodeLabelDialog
+        open={barcodeOpen}
+        onOpenChange={setBarcodeOpen}
+        product={barcodeProduct}
+      />
     </div>
   );
 }

@@ -44,6 +44,7 @@ export function PurchasesPage() {
   const [supplierId, setSupplierId] = useState('');
   const [status, setStatus] = useState<PurchaseStatus | ''>('');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
   const [openPurchase, setOpenPurchase] = useState<Purchase | null>(null);
   const { sortBy, sortDir, toggle } = useTableSort<PurchaseSortField>();
 
@@ -182,9 +183,22 @@ export function PurchasesPage() {
         suppliers={suppliers.filter((s) => s.isActive)}
       />
 
+      <PurchaseFormDialog
+        open={Boolean(editingPurchase)}
+        onOpenChange={(o) => !o && setEditingPurchase(null)}
+        products={products}
+        branches={branches}
+        suppliers={suppliers.filter((s) => s.isActive)}
+        purchase={editingPurchase}
+      />
+
       <PurchaseDetailDrawer
         purchase={openPurchase}
         onOpenChange={(o) => !o && setOpenPurchase(null)}
+        onEdit={(p) => {
+          setOpenPurchase(null);
+          setEditingPurchase(p);
+        }}
         productName={productName}
         supplierName={supplierName}
         branchName={branchName}

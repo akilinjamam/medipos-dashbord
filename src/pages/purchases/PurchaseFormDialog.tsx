@@ -15,10 +15,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
-import { useCreatePurchaseMutation, type CreatePurchaseInput } from '@/services/purchaseApi';
+import {
+  useCreatePurchaseMutation,
+  useUpdatePurchaseMutation,
+  type CreatePurchaseInput,
+} from '@/services/purchaseApi';
 import { getErrorMessage, getFieldErrors } from '@/lib/apiError';
 import { formatBDT } from '@/lib/utils';
-import type { Branch, Product, Supplier } from '@/types/api';
+import type { Branch, Product, Purchase, Supplier } from '@/types/api';
 
 const itemSchema = z.object({
   productId: z.string().min(1, 'Select a product'),
@@ -46,14 +50,20 @@ export function PurchaseFormDialog({
   products,
   branches,
   suppliers,
+  purchase,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   products: Product[];
   branches: Branch[];
   suppliers: Supplier[];
+  /** When set, the dialog edits this pending PO instead of creating a new one. */
+  purchase?: Purchase | null;
 }) {
-  const [createPurchase, { isLoading: saving }] = useCreatePurchaseMutation();
+  const [createPurchase, { isLoading: creating }] = useCreatePurchaseMutation();
+  const [updatePurchase, { isLoading: updating }] = useUpdatePurchaseMutation();
+  const isEdit = Boolean(purchase);
+  const saving = creating || updating;
 
   const {
     register,
@@ -69,13 +79,29 @@ export function PurchaseFormDialog({
 
   useEffect(() => {
     if (!open) return;
+    if (purchase) {
+      reset({
+        branchId: purchase.branchId,
+        supplierId: purchase.supplierId,
+        amountPaid: purchase.amountPaid,
+        items: purchase.items.map((it) => ({
+          productId: it.productId,
+          batchNo: it.batchNo,
+          qty: it.qty,
+          costPrice: it.costPrice,
+          sellPrice: it.sellPrice,
+          expiryDate: it.expiryDate.slice(0, 10),
+        })),
+      });
+      return;
+    }
     reset({
       branchId: branches[0]?.id ?? '',
       supplierId: suppliers[0]?.id ?? '',
       amountPaid: 0,
       items: [{ ...emptyItem }],
     });
-  }, [open, branches, suppliers, reset]);
+  }, [open, purchase, branches, suppliers, reset]);
 
   const items = watch('items');
   const total = (items ?? []).reduce(
@@ -98,8 +124,13 @@ export function PurchaseFormDialog({
       })),
     };
     try {
-      await createPurchase(body).unwrap();
-      toast.success('Purchase order created');
+      if (purchase) {
+        await updatePurchase({ id: purchase.id, ...body }).unwrap();
+        toast.success('Purchase order updated');
+      } else {
+        await createPurchase(body).unwrap();
+        toast.success('Purchase order created');
+      }
       onOpenChange(false);
     } catch (err) {
       const fieldErrors = getFieldErrors(err);
@@ -114,7 +145,7 @@ export function PurchaseFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <div className="max-h-[80vh] overflow-y-auto pr-1">
         <DialogHeader>
-          <DialogTitle>New purchase order</DialogTitle>
+          <DialogTitle>{isEdit ? 'Edit purchase order' : 'New purchase order'}</DialogTitle>
           <DialogDescription>
             Record stock you’re buying. Receiving it later creates the batches and raises the
             supplier due.
@@ -230,7 +261,7 @@ export function PurchaseFormDialog({
             </Button>
             <Button type="submit" disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Create order
+              {isEdit ? 'Save changes' : 'Create order'}
             </Button>
           </DialogFooter>
         </form>

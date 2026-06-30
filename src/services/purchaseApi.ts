@@ -27,6 +27,10 @@ export interface CreatePurchaseInput {
   amountPaid: number;
 }
 
+export interface UpdatePurchaseInput extends CreatePurchaseInput {
+  id: string;
+}
+
 /**
  * Purchase orders + goods receipt. Creating a PO records intent; `receive` runs
  * a server transaction that creates batches and raises the supplier due, then
@@ -58,6 +62,16 @@ export const purchaseApi = api.injectEndpoints({
       invalidatesTags: [{ type: 'Purchase', id: 'LIST' }],
     }),
 
+    // Full edit of a still-pending PO. Server rejects edits once received/cancelled.
+    updatePurchase: builder.mutation<Purchase, UpdatePurchaseInput>({
+      query: ({ id, ...body }) => ({ url: `/purchases/${id}`, method: 'PATCH', body }),
+      transformResponse: (res: DataResponse<Purchase>) => res.data,
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: 'Purchase', id },
+        { type: 'Purchase', id: 'LIST' },
+      ],
+    }),
+
     // Goods receipt → creates batches + raises supplier due (Batch/Supplier change too).
     receivePurchase: builder.mutation<Purchase, string>({
       query: (id) => ({ url: `/purchases/${id}/receive`, method: 'POST' }),
@@ -85,6 +99,7 @@ export const {
   useListPurchasesQuery,
   useGetPurchaseQuery,
   useCreatePurchaseMutation,
+  useUpdatePurchaseMutation,
   useReceivePurchaseMutation,
   useCancelPurchaseMutation,
 } = purchaseApi;

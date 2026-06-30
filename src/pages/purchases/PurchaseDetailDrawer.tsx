@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PackageCheck, Ban } from 'lucide-react';
+import { PackageCheck, Ban, Pencil } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -22,12 +22,14 @@ import {
 export function PurchaseDetailDrawer({
   purchase,
   onOpenChange,
+  onEdit,
   productName,
   supplierName,
   branchName,
 }: {
   purchase: Purchase | null;
   onOpenChange: (open: boolean) => void;
+  onEdit: (purchase: Purchase) => void;
   productName: (id: string) => string;
   supplierName: (id: string) => string;
   branchName: (id: string) => string;
@@ -71,19 +73,25 @@ export function PurchaseDetailDrawer({
       description={purchase ? formatDate(purchase.createdAt) : undefined}
       footer={
         isPending && (
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              className="flex-1 text-destructive hover:text-destructive"
-              onClick={() => setConfirm('cancel')}
-            >
-              <Ban className="h-4 w-4" />
-              Cancel
+          <div className="space-y-2">
+            <Button variant="outline" className="w-full" onClick={() => purchase && onEdit(purchase)}>
+              <Pencil className="h-4 w-4" />
+              Edit order
             </Button>
-            <Button className="flex-1" onClick={() => setConfirm('receive')}>
-              <PackageCheck className="h-4 w-4" />
-              Receive
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1 text-destructive hover:text-destructive"
+                onClick={() => setConfirm('cancel')}
+              >
+                <Ban className="h-4 w-4" />
+                Cancel
+              </Button>
+              <Button className="flex-1" onClick={() => setConfirm('receive')}>
+                <PackageCheck className="h-4 w-4" />
+                Receive
+              </Button>
+            </div>
           </div>
         )
       }
