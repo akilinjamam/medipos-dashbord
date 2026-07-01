@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useGetSaleQuery, useGenerateInvoiceMutation } from '@/services/saleApi';
 import { getErrorMessage } from '@/lib/apiError';
-import { openStoredObject } from '@/lib/storedObject';
+import { deliverPdfExport } from '@/lib/pdfExport';
 import { formatBDT, formatDate, formatNumber } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
@@ -33,8 +33,8 @@ export function SaleDetailDrawer({
   const onInvoice = async () => {
     if (!saleId) return;
     try {
-      const stored = await generateInvoice(saleId).unwrap();
-      openStoredObject(stored);
+      const result = await generateInvoice(saleId).unwrap();
+      deliverPdfExport(result);
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not generate invoice'));
     }

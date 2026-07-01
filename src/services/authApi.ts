@@ -1,5 +1,17 @@
 import { api } from './api';
+import { userLoaded } from '@/features/auth/authSlice';
 import type { DataResponse, LoginRequest, LoginResponse, PublicUser } from '@/types/api';
+
+/** Self-service profile edit (name/email only — role/branch/phone are managed). */
+export interface UpdateProfileInput {
+  name?: string;
+  email?: string;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
 
 export const authApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -16,6 +28,22 @@ export const authApi = api.injectEndpoints({
       providesTags: ['Auth'],
     }),
 
+    /** Update own name/email. Syncs the in-memory auth slice so the topbar/avatar refresh. */
+    updateProfile: builder.mutation<PublicUser, UpdateProfileInput>({
+      query: (body) => ({ url: '/auth/me', method: 'PATCH', body }),
+      transformResponse: (res: DataResponse<PublicUser>) => res.data,
+      invalidatesTags: ['Auth'],
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        const { data } = await queryFulfilled;
+        dispatch(userLoaded(data));
+      },
+    }),
+
+    /** Change own password (verifies the current one server-side). Returns 204. */
+    changePassword: builder.mutation<void, ChangePasswordInput>({
+      query: (body) => ({ url: '/auth/change-password', method: 'POST', body }),
+    }),
+
     logout: builder.mutation<void, void>({
       query: () => ({ url: '/auth/logout', method: 'POST' }),
       invalidatesTags: ['Auth'],
@@ -23,4 +51,11 @@ export const authApi = api.injectEndpoints({
   }),
 });
 
-export const { useLoginMutation, useMeQuery, useLazyMeQuery, useLogoutMutation } = authApi;
+export const {
+  useLoginMutation,
+  useMeQuery,
+  useLazyMeQuery,
+  useUpdateProfileMutation,
+  useChangePasswordMutation,
+  useLogoutMutation,
+} = authApi;

@@ -16,7 +16,7 @@ import {
   type DateRangeQuery,
 } from '@/services/reportApi';
 import { getErrorMessage } from '@/lib/apiError';
-import { openStoredObject } from '@/lib/storedObject';
+import { deliverPdfExport } from '@/lib/pdfExport';
 import { formatBDT, formatDate, formatNumber } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -26,8 +26,8 @@ export function SalesReportTab({ range }: { range: DateRangeQuery }) {
 
   const onExport = async () => {
     try {
-      const stored = await exportPdf(range).unwrap();
-      openStoredObject(stored);
+      const result = await exportPdf(range).unwrap();
+      deliverPdfExport(result);
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not export report'));
     }

@@ -178,6 +178,7 @@ export interface Purchase {
 export interface Product {
   id: string;
   tenantId: string;
+  batchId: string;
   name: string;
   genericName?: string;
   brand?: string;

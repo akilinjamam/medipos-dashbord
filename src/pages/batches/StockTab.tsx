@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, Boxes } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
@@ -32,16 +32,24 @@ export function StockTab({
   branches,
   productName,
   branchName,
+  onFiltersChange,
 }: {
   products: Product[];
   branches: Branch[];
   productName: (id: string) => string;
   branchName: (id: string) => string;
+  /** Reports the active filters up so the page-level PDF export can honour them. */
+  onFiltersChange?: (filters: { productId: string; inStock: 'all' | 'true' | 'false' }) => void;
 }) {
   const canMutate = useHasRole(['owner', 'manager']);
   const { branchId } = useSelectedBranch();
   const [productId, setProductId] = useState('');
   const [inStock, setInStock] = useState<'all' | 'true' | 'false'>('all');
+
+  // Keep the page-level PDF export in sync with the on-screen filters.
+  useEffect(() => {
+    onFiltersChange?.({ productId, inStock });
+  }, [productId, inStock, onFiltersChange]);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Batch | null>(null);

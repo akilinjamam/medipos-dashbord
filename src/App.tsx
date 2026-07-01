@@ -21,6 +21,7 @@ import { NotificationsPage } from '@/pages/notifications/NotificationsPage';
 import { TransfersPage } from '@/pages/transfers/TransfersPage';
 import { ApiTokensPage } from '@/pages/apiTokens/ApiTokensPage';
 import { BrandingPage } from '@/pages/branding/BrandingPage';
+import { ProfilePage } from '@/pages/profile/ProfilePage';
 import { UpgradePage } from '@/pages/UpgradePage';
 import { ForbiddenPage } from '@/pages/errors/ForbiddenPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
@@ -51,6 +52,9 @@ export default function App() {
             <Route path="purchases" element={<PurchasesPage />} />
             <Route path="transfers" element={<TransfersPage />} />
           </Route>
+
+          {/* Account — available to every authenticated user. */}
+          <Route path="profile" element={<ProfilePage />} />
 
           {/* People */}
           <Route path="customers" element={<CustomersPage />} />

@@ -1,4 +1,5 @@
 import { api } from './api';
+import { pdfResponseHandler, type PdfExportResult } from '@/lib/pdfExport';
 import type {
   Batch,
   DataResponse,
@@ -100,6 +101,16 @@ export const batchApi = api.injectEndpoints({
       query: (id) => ({ url: `/batches/${id}`, method: 'DELETE' }),
       invalidatesTags: [{ type: 'Batch', id: 'LIST' }],
     }),
+
+    // Exports the batches/stock PDF (honouring the list filters). Returns a stored
+    // URL (S3) or a direct download (no S3) — see pdfResponseHandler.
+    exportBatchesPdf: builder.mutation<PdfExportResult, ListBatchesQuery | void>({
+      query: (params) => ({
+        url: '/batches/pdf',
+        params: params ?? undefined,
+        responseHandler: pdfResponseHandler,
+      }),
+    }),
   }),
 });
 
@@ -111,4 +122,5 @@ export const {
   useCreateBatchMutation,
   useUpdateBatchMutation,
   useDeleteBatchMutation,
+  useExportBatchesPdfMutation,
 } = batchApi;

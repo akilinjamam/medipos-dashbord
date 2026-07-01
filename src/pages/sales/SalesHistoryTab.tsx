@@ -35,9 +35,12 @@ const PAYMENTS: PaymentMethod[] = ['cash', 'bkash', 'nagad', 'card', 'due'];
 export function SalesHistoryTab({
   productName,
   branchName,
+  onFiltersChange,
 }: {
   productName: (id: string) => string;
   branchName: (id: string) => string;
+  /** Reports the active filters up so the page-level PDF export can honour them. */
+  onFiltersChange?: (filters: Pick<ListSalesQuery, 'paymentMethod' | 'from' | 'to' | 'sortBy' | 'sortDir'>) => void;
 }) {
   const { branchParam } = useSelectedBranch();
   const [payment, setPayment] = useState<PaymentMethod | ''>('');
@@ -67,6 +70,18 @@ export function SalesHistoryTab({
     }),
     [page, branchParam, from, to, sortBy, sortDir],
   );
+
+  // Keep the page-level PDF export in sync with the on-screen filters. Payment
+  // is filtered client-side on screen but the server export supports it too.
+  useEffect(() => {
+    onFiltersChange?.({
+      paymentMethod: payment || undefined,
+      from: from || undefined,
+      to: to || undefined,
+      sortBy,
+      sortDir,
+    });
+  }, [payment, from, to, sortBy, sortDir, onFiltersChange]);
 
   const { data: sales = [], isLoading, isFetching, error } = useListSalesQuery(query);
 

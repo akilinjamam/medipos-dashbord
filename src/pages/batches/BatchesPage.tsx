@@ -1,7 +1,14 @@
 import { useState } from 'react';
+import { FileDown, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useSelectedBranch } from '@/features/ui/useSelectedBranch';
+import { useExportBatchesPdfMutation } from '@/services/batchApi';
+import { getErrorMessage } from '@/lib/apiError';
+import { deliverPdfExport } from '@/lib/pdfExport';
 import { useLookups } from './useLookups';
 import { StockTab } from './StockTab';
 import { NearExpiryTab } from './NearExpiryTab';
@@ -20,12 +27,41 @@ const TABS: { key: TabKey; label: string }[] = [
 export function BatchesPage() {
   const [tab, setTab] = useState<TabKey>('stock');
   const { products, branches, productName, branchName } = useLookups();
+  const { branchId } = useSelectedBranch();
+  const [exportPdf, { isLoading: exporting }] = useExportBatchesPdfMutation();
+  const [stockFilters, setStockFilters] = useState<{
+    productId: string;
+    inStock: 'all' | 'true' | 'false';
+  }>({ productId: '', inStock: 'all' });
+
+  const onExport = async () => {
+    try {
+      const result = await exportPdf({
+        branchId: branchId || undefined,
+        productId: stockFilters.productId || undefined,
+        inStock: stockFilters.inStock === 'all' ? undefined : stockFilters.inStock === 'true',
+      }).unwrap();
+      deliverPdfExport(result);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not export batches'));
+    }
+  };
 
   return (
     <div>
       <PageHeader
         title="Batches & Stock"
         description="Per-batch inventory — stock-in, expiry tracking and FEFO allocation."
+        actions={
+          <Button variant="outline" onClick={onExport} disabled={exporting}>
+            {exporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileDown className="h-4 w-4" />
+            )}
+            PDF
+          </Button>
+        }
       />
 
       <div className="mb-4 flex flex-wrap gap-1 border-b">
@@ -53,6 +89,7 @@ export function BatchesPage() {
             branches={branches}
             productName={productName}
             branchName={branchName}
+            onFiltersChange={setStockFilters}
           />
         )}
         {tab === 'near-expiry' && (

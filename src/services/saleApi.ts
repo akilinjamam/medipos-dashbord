@@ -1,9 +1,10 @@
 import { api } from './api';
+import { pdfResponseHandler, type PdfExportResult } from '@/lib/pdfExport';
 import type {
   DataResponse,
+  PaymentMethod,
   Sale,
   SaleReturn,
-  StoredObject,
 } from '@/types/api';
 
 export type SaleSortField = 'createdAt' | 'totalAmount' | 'dueAmount';
@@ -13,6 +14,7 @@ export interface ListSalesQuery {
   limit?: number;
   branchId?: string;
   customerId?: string;
+  paymentMethod?: PaymentMethod;
   /** ISO date (inclusive lower bound). */
   from?: string;
   /** ISO date (inclusive upper bound). */
@@ -73,10 +75,16 @@ export const saleApi = api.injectEndpoints({
       providesTags: (_r, _e, id) => [{ type: 'Sale', id: `return-${id}` }],
     }),
 
-    // Generates + stores the invoice PDF, returning a retrievable URL.
-    generateInvoice: builder.mutation<StoredObject, string>({
-      query: (id) => ({ url: `/sales/${id}/invoice` }),
-      transformResponse: (res: DataResponse<StoredObject>) => res.data,
+    // Generates the invoice PDF. Returns a stored URL (S3) or a direct download
+    // (no S3) — see pdfResponseHandler.
+    generateInvoice: builder.mutation<PdfExportResult, string>({
+      query: (id) => ({ url: `/sales/${id}/invoice`, responseHandler: pdfResponseHandler }),
+    }),
+
+    // Exports the sales-history PDF (honouring the list filters). Returns a stored
+    // URL (S3) or a direct download (no S3) — see pdfResponseHandler.
+    exportSalesPdf: builder.mutation<PdfExportResult, ListSalesQuery>({
+      query: (params) => ({ url: '/sales/pdf', params, responseHandler: pdfResponseHandler }),
     }),
   }),
 });
@@ -87,4 +95,5 @@ export const {
   useListReturnsQuery,
   useGetReturnQuery,
   useGenerateInvoiceMutation,
+  useExportSalesPdfMutation,
 } = saleApi;

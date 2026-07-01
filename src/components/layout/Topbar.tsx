@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { PanelLeft, Menu, LogOut, User as UserIcon, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +32,7 @@ export function Topbar({
   const { user, tenant } = useAuth();
   const logout = useLogout();
   const { theme, toggle } = useTheme();
+  const navigate = useNavigate();
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -88,7 +90,7 @@ export function Topbar({
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate('/profile')}>
               <UserIcon className="h-4 w-4" />
               Profile
             </DropdownMenuItem>

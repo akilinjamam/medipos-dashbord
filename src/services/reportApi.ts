@@ -1,4 +1,5 @@
 import { api } from './api';
+import { pdfResponseHandler, type PdfExportResult } from '@/lib/pdfExport';
 import type {
   Batch,
   DashboardReport,
@@ -6,7 +7,6 @@ import type {
   MoverRow,
   ProfitLossReport,
   SalesReport,
-  StoredObject,
 } from '@/types/api';
 
 export interface DateRangeQuery {
@@ -57,10 +57,10 @@ export const reportApi = api.injectEndpoints({
       providesTags: ['Report'],
     }),
 
-    // Generates + stores the sales/profit report PDF, returning a URL.
-    salesReportPdf: builder.mutation<StoredObject, DateRangeQuery>({
-      query: (params) => ({ url: '/reports/sales/pdf', params }),
-      transformResponse: (res: DataResponse<StoredObject>) => res.data,
+    // Exports the sales/profit report PDF. Returns a stored URL (S3) or a direct
+    // download (no S3) — see pdfResponseHandler.
+    salesReportPdf: builder.mutation<PdfExportResult, DateRangeQuery>({
+      query: (params) => ({ url: '/reports/sales/pdf', params, responseHandler: pdfResponseHandler }),
     }),
 
     // Owner-only: rebuild a single day's pre-aggregated summary.
