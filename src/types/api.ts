@@ -44,6 +44,7 @@ export interface PublicUser {
 }
 
 export interface LoginRequest {
+  /** The pharmacy's login code (e.g. "MP-4K7TQ2") or a legacy raw ObjectId. */
   tenantId: string;
   phone: string;
   password: string;
@@ -61,6 +62,8 @@ export interface RefreshResponse {
 export interface Tenant {
   id: string;
   name: string;
+  /** Human-friendly login code staff type at sign-in instead of the raw id. */
+  code?: string;
   plan: Plan;
   subscriptionStatus?: string;
   subscriptionExpiresAt?: string;

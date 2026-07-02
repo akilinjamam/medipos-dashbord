@@ -1,4 +1,4 @@
-import { Banknote, TrendingUp, Receipt, Wallet, FileDown, Loader2 } from 'lucide-react';
+import { Banknote, TrendingUp, Receipt, Wallet, FileDown, Loader2, Printer } from 'lucide-react';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,13 +16,14 @@ import {
   type DateRangeQuery,
 } from '@/services/reportApi';
 import { getErrorMessage } from '@/lib/apiError';
-import { deliverPdfExport } from '@/lib/pdfExport';
+import { deliverPdfExport, printPdfExport } from '@/lib/pdfExport';
 import { formatBDT, formatDate, formatNumber } from '@/lib/utils';
 import { toast } from 'sonner';
 
 export function SalesReportTab({ range }: { range: DateRangeQuery }) {
   const { data, isLoading, isFetching, error } = useSalesReportQuery(range);
   const [exportPdf, { isLoading: exporting }] = useSalesReportPdfMutation();
+  const [printPdf, { isLoading: printing }] = useSalesReportPdfMutation();
 
   const onExport = async () => {
     try {
@@ -30,6 +31,15 @@ export function SalesReportTab({ range }: { range: DateRangeQuery }) {
       deliverPdfExport(result);
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not export report'));
+    }
+  };
+
+  const onPrint = async () => {
+    try {
+      const result = await printPdf(range).unwrap();
+      await printPdfExport(result);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not print report'));
     }
   };
 
@@ -44,7 +54,12 @@ export function SalesReportTab({ range }: { range: DateRangeQuery }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Revenue" value={formatBDT(data?.totalRevenue)} icon={Banknote} loading={isLoading} />
+        <KpiCard
+          label="Revenue"
+          value={formatBDT(data?.totalRevenue)}
+          icon={Banknote}
+          loading={isLoading}
+        />
         <KpiCard
           label="Gross profit"
           value={formatBDT(data?.grossProfit)}
@@ -68,9 +83,21 @@ export function SalesReportTab({ range }: { range: DateRangeQuery }) {
         />
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" size="sm" onClick={onPrint} disabled={printing || isLoading}>
+          {printing ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Printer className="h-4 w-4" />
+          )}
+          Print
+        </Button>
         <Button variant="outline" size="sm" onClick={onExport} disabled={exporting || isLoading}>
-          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+          {exporting ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <FileDown className="h-4 w-4" />
+          )}
           Export PDF
         </Button>
       </div>
@@ -111,8 +138,12 @@ export function SalesReportTab({ range }: { range: DateRangeQuery }) {
               {data.days.map((d) => (
                 <TableRow key={d.id} className={isFetching ? 'opacity-60' : undefined}>
                   <TableCell>{formatDate(d.date)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatBDT(d.totalRevenue)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatBDT(d.totalCost)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatBDT(d.totalRevenue)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatBDT(d.totalCost)}
+                  </TableCell>
                   <TableCell className="text-right tabular-nums text-emerald-600">
                     {formatBDT(d.grossProfit)}
                   </TableCell>
@@ -124,12 +155,18 @@ export function SalesReportTab({ range }: { range: DateRangeQuery }) {
               ))}
               <TableRow className="border-t-2 font-semibold">
                 <TableCell>Total</TableCell>
-                <TableCell className="text-right tabular-nums">{formatBDT(data.totalRevenue)}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatBDT(data.totalCost)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatBDT(data.totalRevenue)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatBDT(data.totalCost)}
+                </TableCell>
                 <TableCell className="text-right tabular-nums text-emerald-600">
                   {formatBDT(data.grossProfit)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{formatBDT(data.totalDue)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatBDT(data.totalDue)}
+                </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatNumber(data.transactionCount)}
                 </TableCell>

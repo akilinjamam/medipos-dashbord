@@ -62,9 +62,11 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {/* Keep the raw ids reachable for support without cluttering the cards. */}
+      {/* Keep the raw ids reachable for support without cluttering the cards.
+          The pharmacy code is what staff type at sign-in — shown first. */}
       <p className="mt-6 text-xs text-muted-foreground">
-        User ID {user?.id ?? '—'} · Tenant ID {tenant?.id ?? user?.tenantId ?? '—'}
+        Pharmacy Code {tenant?.code ?? '—'} · User ID {user?.id ?? '—'} · Tenant ID{' '}
+        {tenant?.id ?? user?.tenantId ?? '—'}
       </p>
     </div>
   );

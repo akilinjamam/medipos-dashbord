@@ -16,12 +16,10 @@ import { credentialsReceived } from '@/features/auth/authSlice';
 import { getErrorMessage } from '@/lib/apiError';
 
 // Mirrors server loginSchema: phone is unique *per tenant*, so login is
-// tenant-scoped (design doc §3). tenantId is a 24-char ObjectId.
+// tenant-scoped (design doc §3). tenantId is the pharmacy's login code
+// (e.g. "MP-4K7TQ2"); the server also accepts a legacy 24-char ObjectId.
 const loginSchema = z.object({
-  tenantId: z
-    .string()
-    .trim()
-    .regex(/^[0-9a-fA-F]{24}$/, 'Enter a valid 24-character Tenant ID'),
+  tenantId: z.string().trim().min(3, 'Enter your pharmacy code'),
   phone: z.string().trim().min(3, 'Phone is required'),
   password: z.string().min(1, 'Password is required'),
 });
@@ -88,10 +86,10 @@ export function LoginPage() {
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <div className="space-y-1.5">
-                <Label htmlFor="tenantId">Tenant ID</Label>
+                <Label htmlFor="tenantId">Pharmacy Code</Label>
                 <Input
                   id="tenantId"
-                  placeholder="e.g. 665f1a2b3c4d5e6f7a8b9c0d"
+                  placeholder="e.g. MP-4K7TQ2"
                   autoComplete="organization"
                   {...register('tenantId')}
                 />

@@ -34,7 +34,8 @@ export async function pdfResponseHandler(response: Response): Promise<unknown> {
     return {
       kind: 'download',
       objectUrl: URL.createObjectURL(blob),
-      filename: filenameFromDisposition(response.headers.get('content-disposition')) ?? 'export.pdf',
+      filename:
+        filenameFromDisposition(response.headers.get('content-disposition')) ?? 'export.pdf',
     } satisfies PdfExportResult;
   }
 
@@ -58,4 +59,47 @@ export function deliverPdfExport(result: PdfExportResult): void {
     return;
   }
   openStoredObject(result.stored);
+}
+
+/**
+ * Consume a `PdfExportResult` by opening the browser print dialog instead of
+ * downloading. Streamed bytes print directly from a hidden iframe; a stored S3
+ * URL is fetched into a blob first (cross-origin iframes can't be printed) and
+ * falls back to opening the URL in a new tab if the fetch is blocked.
+ */
+export async function printPdfExport(result: PdfExportResult): Promise<void> {
+  if (result.kind === 'download') {
+    printObjectUrl(result.objectUrl);
+    return;
+  }
+  if (/^https?:\/\//i.test(result.stored.url)) {
+    try {
+      const response = await fetch(result.stored.url);
+      if (!response.ok) throw new Error(`Fetch failed: ${response.status}`);
+      printObjectUrl(URL.createObjectURL(await response.blob()));
+    } catch {
+      window.open(result.stored.url, '_blank', 'noopener,noreferrer');
+    }
+    return;
+  }
+  // Local-dev file:// path — same toast as opening.
+  openStoredObject(result.stored);
+}
+
+/** Load a same-origin PDF object URL into a hidden iframe and print it. */
+function printObjectUrl(objectUrl: string): void {
+  const iframe = document.createElement('iframe');
+  iframe.style.display = 'none';
+  iframe.src = objectUrl;
+  iframe.onload = () => {
+    iframe.contentWindow?.focus();
+    iframe.contentWindow?.print();
+  };
+  document.body.appendChild(iframe);
+  // The frame (and its object URL) must outlive the print dialog; print() does
+  // not block in all browsers, so clean up on a generous timer instead.
+  setTimeout(() => {
+    iframe.remove();
+    URL.revokeObjectURL(objectUrl);
+  }, 60_000);
 }
