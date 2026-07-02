@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Search, Pencil, Pill, Barcode, FileDown, Loader2, Trash2, X } from 'lucide-react';
+import {
+  Plus,
+  Search,
+  Pencil,
+  Pill,
+  Barcode,
+  FileDown,
+  Loader2,
+  Trash2,
+  X,
+  Dot,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -347,9 +358,9 @@ export function ProductsPage() {
                               </span>
                             )}
                             {missingBatch && (
-                              <Badge variant="destructive" className="font-normal">
-                                No batch
-                              </Badge>
+                              <span>
+                                <Dot className="text-red-700" />
+                              </span>
                             )}
                           </div>
                         </TableCell>
