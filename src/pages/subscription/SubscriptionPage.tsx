@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Crown, Loader2, ArrowUpRight } from 'lucide-react';
+import { AlertTriangle, Check, Crown, Loader2, ArrowUpRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card, CardContent } from '@/components/ui/card';
@@ -25,6 +25,7 @@ import {
   STATUS_LABEL,
   STATUS_VARIANT,
   daysUntil,
+  isLapsed,
   planRank,
 } from './planMeta';
 
@@ -79,6 +80,7 @@ export function SubscriptionPage() {
   };
 
   const expiresIn = daysUntil(sub?.subscriptionExpiresAt);
+  const lapsed = sub ? isLapsed(sub) : false;
 
   return (
     <div>
@@ -86,6 +88,30 @@ export function SubscriptionPage() {
         title="Subscription & billing"
         description="Manage your MediPOS plan, limits and renewals."
       />
+
+      {/* Lapsed: the API is blocking everything else — make renewal unmissable. */}
+      {lapsed && sub && (
+        <Card className="mb-6 border-destructive/50 bg-destructive/5">
+          <CardContent className="flex items-start gap-3 p-5">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+            <div>
+              <p className="font-semibold text-destructive">
+                Your {sub.subscriptionStatus === 'trialing' ? 'free trial' : 'subscription'}{' '}
+                {sub.subscriptionExpiresAt
+                  ? `expired on ${formatDate(sub.subscriptionExpiresAt)}`
+                  : 'has expired'}
+                .
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Access to MediPOS is paused until you renew.{' '}
+                {isOwner
+                  ? 'Choose a plan below to renew.'
+                  : 'Ask the account owner to renew the plan.'}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Current plan summary */}
       <Card className="mb-6">
@@ -106,9 +132,7 @@ export function SubscriptionPage() {
                     </Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    {sub.plan === 'silver'
-                      ? 'Free tier'
-                      : `${formatBDT(PLAN_PRICES[sub.plan])} / month`}
+                    {`${formatBDT(PLAN_PRICES[sub.plan])} / month`}
                     {sub.subscriptionExpiresAt && (
                       <>
                         {' · '}
@@ -176,9 +200,20 @@ export function SubscriptionPage() {
                       Only the owner can change the plan.
                     </p>
                   ) : isCurrent ? (
-                    <Button variant="outline" className="w-full" disabled>
-                      Your plan
-                    </Button>
+                    lapsed ? (
+                      <Button
+                        className="w-full"
+                        disabled={busyPlan}
+                        onClick={() => startUpgrade(plan)}
+                      >
+                        {busyPlan && <Loader2 className="h-4 w-4 animate-spin" />}
+                        Renew {PLAN_NAME[plan]}
+                      </Button>
+                    ) : (
+                      <Button variant="outline" className="w-full" disabled>
+                        Your plan
+                      </Button>
+                    )
                   ) : (
                     <Button
                       className="w-full"

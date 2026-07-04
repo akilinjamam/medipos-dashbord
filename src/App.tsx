@@ -6,6 +6,7 @@ import { RequireAuth } from '@/components/auth/RequireAuth';
 import { RequireRole } from '@/components/auth/RequireRole';
 import { FeatureGate } from '@/components/auth/FeatureGate';
 import { LoginPage } from '@/pages/LoginPage';
+import { SignupPage } from '@/pages/SignupPage';
 import { DashboardHomePage } from '@/pages/DashboardHomePage';
 import { ProductsPage } from '@/pages/products/ProductsPage';
 import { BatchesPage } from '@/pages/batches/BatchesPage';
@@ -35,6 +36,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<DashboardLayout />}>

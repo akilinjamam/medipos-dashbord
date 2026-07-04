@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { useNavigate, useLocation, Navigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Stethoscope, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -131,7 +131,13 @@ export function LoginPage() {
         </Card>
 
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          New pharmacy? Onboarding creates your tenant &amp; owner account separately.
+          New pharmacy?{' '}
+          <Link
+            to="/signup"
+            className="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            Create your account
+          </Link>
         </p>
       </motion.div>
     </div>

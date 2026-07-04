@@ -7,7 +7,8 @@ import {
 } from '@reduxjs/toolkit/query/react';
 import { Mutex } from './mutex';
 import { env } from '@/lib/env';
-import { loggedOut, tokenRefreshed } from '@/features/auth/authSlice';
+import { loggedOut, tokenRefreshed, subscriptionLapsed } from '@/features/auth/authSlice';
+import { getApiErrorCode, SUBSCRIPTION_EXPIRED } from '@/lib/apiError';
 import type { RootState } from '@/app/store';
 import type { DataResponse, RefreshResponse } from '@/types/api';
 
@@ -40,6 +41,12 @@ const baseQueryWithReauth: BaseQueryFn<
 > = async (args, apiCtx, extraOptions) => {
   await refreshMutex.waitForUnlock();
   let result = await rawBaseQuery(args, apiCtx, extraOptions);
+
+  // Subscription enforcement: the server 402s every business route for lapsed
+  // tenants (auth/subscriptions/tenants stay exempt, so no redirect loops).
+  if (result.error?.status === 402 && getApiErrorCode(result.error) === SUBSCRIPTION_EXPIRED) {
+    apiCtx.dispatch(subscriptionLapsed());
+  }
 
   if (result.error?.status !== 401) return result;
 

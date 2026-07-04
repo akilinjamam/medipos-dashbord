@@ -67,3 +67,18 @@ export function daysUntil(date: string | undefined): number | undefined {
   const ms = new Date(date).getTime() - Date.now();
   return Math.ceil(ms / (1000 * 60 * 60 * 24));
 }
+
+/**
+ * Mirrors the server's `isSubscriptionLapsed` (requireActiveSubscription):
+ * lapsed ⇔ canceled, or expiry strictly in the past. Not derived from
+ * `daysUntil` — its Math.ceil rounds a same-day-expired subscription to 0.
+ */
+export function isLapsed(sub: {
+  subscriptionStatus?: string;
+  subscriptionExpiresAt?: string;
+}): boolean {
+  if (sub.subscriptionStatus === 'canceled') return true;
+  return Boolean(
+    sub.subscriptionExpiresAt && new Date(sub.subscriptionExpiresAt).getTime() < Date.now(),
+  );
+}

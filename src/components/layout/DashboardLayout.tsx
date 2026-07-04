@@ -1,21 +1,32 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Sidebar, MobileSidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { Breadcrumbs } from './Breadcrumbs';
 import { SubscriptionBanner } from '@/components/subscription/SubscriptionBanner';
+import { useAppSelector } from '@/app/hooks';
 
 /** Authenticated shell: desktop rail + mobile drawer + topbar, animated pages. */
 export function DashboardLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const subscriptionExpired = useAppSelector((s) => s.auth.subscriptionExpired);
 
   // Close the mobile drawer whenever the route changes (e.g. after tapping a link).
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
+
+  // Lapsed tenant: the API 402s everything except subscription/auth/tenant
+  // routes, so park the user on the renewal page (pathname guard avoids loops).
+  useEffect(() => {
+    if (subscriptionExpired && location.pathname !== '/subscription') {
+      navigate('/subscription', { replace: true });
+    }
+  }, [subscriptionExpired, location.pathname, navigate]);
 
   return (
     <div className="flex min-h-screen bg-muted/30">

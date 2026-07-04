@@ -53,14 +53,15 @@ export function UsersPage() {
   );
 
   const { data: users = [], isLoading, isFetching, error } = useListUsersQuery(query);
+  const { data: userCount = [] } = useListUsersQuery();
   const [deactivateUser, { isLoading: deactivatingBusy }] = useDeactivateUserMutation();
 
   const branchName = (id?: string) => branches.find((b) => b.id === id)?.name ?? '—';
 
   const limit = sub?.userLimit;
-  const activeCount = users.filter((u) => u.isActive).length;
-  const atLimit = limit !== undefined && active !== 'false' && activeCount >= limit;
-
+  // const activeCount = users.filter((u) => u.isActive).length;
+  const atLimit = limit !== undefined && userCount.length >= limit;
+  console.log(limit);
   const openCreate = () => {
     setEditing(null);
     setDialogOpen(true);
@@ -96,7 +97,11 @@ export function UsersPage() {
 
       <Card className="p-4">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Select value={role} onChange={(e) => setRole(e.target.value as Role | '')} className="sm:w-44">
+          <Select
+            value={role}
+            onChange={(e) => setRole(e.target.value as Role | '')}
+            className="sm:w-44"
+          >
             <option value="">All roles</option>
             <option value="owner">Owner</option>
             <option value="manager">Manager</option>
@@ -114,7 +119,7 @@ export function UsersPage() {
           <div className="flex-1" />
           {limit !== undefined && (
             <span className="text-sm text-muted-foreground">
-              {formatNumber(activeCount)} / {formatNumber(limit)} seats used
+              {formatNumber(userCount.length)} / {formatNumber(limit)} seats used
             </span>
           )}
         </div>
@@ -162,13 +167,17 @@ export function UsersPage() {
                     <TableRow key={u.id} className={isFetching ? 'opacity-60' : undefined}>
                       <TableCell className="font-medium">
                         {u.name}
-                        {isSelf && <span className="ml-2 text-xs text-muted-foreground">(you)</span>}
+                        {isSelf && (
+                          <span className="ml-2 text-xs text-muted-foreground">(you)</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-muted-foreground">{u.phone}</TableCell>
                       <TableCell>
                         <Badge variant={roleVariant[u.role]}>{u.role}</Badge>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{branchName(u.branchId)}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {branchName(u.branchId)}
+                      </TableCell>
                       <TableCell>
                         {u.isActive ? (
                           <Badge variant="success">Active</Badge>
@@ -202,7 +211,12 @@ export function UsersPage() {
         )}
       </Card>
 
-      <UserFormDialog open={dialogOpen} onOpenChange={setDialogOpen} user={editing} branches={branches} />
+      <UserFormDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        user={editing}
+        branches={branches}
+      />
 
       <ConfirmDialog
         open={Boolean(deactivating)}

@@ -3,8 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMySubscriptionQuery, subscriptionApi } from '@/services/subscriptionApi';
-import { useAppDispatch } from '@/app/hooks';
-import { daysUntil } from '@/pages/subscription/planMeta';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { subscriptionRestored } from '@/features/auth/authSlice';
+import { daysUntil, isLapsed } from '@/pages/subscription/planMeta';
 
 type Tone = 'success' | 'warning' | 'error' | 'info';
 
@@ -31,6 +32,7 @@ export function SubscriptionBanner() {
   const dispatch = useAppDispatch();
   const [params, setParams] = useSearchParams();
   const payment = params.get('payment');
+  const subscriptionExpired = useAppSelector((s) => s.auth.subscriptionExpired);
   const { data: sub } = useMySubscriptionQuery();
 
   // After a successful return, the server webhook has (likely) activated the
@@ -38,6 +40,12 @@ export function SubscriptionBanner() {
   useEffect(() => {
     if (payment === 'success') dispatch(subscriptionApi.util.invalidateTags(['Subscription', 'Tenant']));
   }, [payment, dispatch]);
+
+  // Subscription refetched healthy while the 402 block flag is set (i.e. the
+  // renewal went through) — lift the block so the redirect guard releases.
+  useEffect(() => {
+    if (subscriptionExpired && sub && !isLapsed(sub)) dispatch(subscriptionRestored());
+  }, [subscriptionExpired, sub, dispatch]);
 
   const clearPayment = () => {
     params.delete('payment');
@@ -56,6 +64,18 @@ export function SubscriptionBanner() {
     banner = { tone: 'error', message: 'Payment failed. Your plan was not changed.', dismissible: true };
   } else if (payment === 'cancel') {
     banner = { tone: 'warning', message: 'Payment cancelled. Your plan was not changed.', dismissible: true };
+  } else if ((sub && isLapsed(sub)) || subscriptionExpired) {
+    banner = {
+      tone: 'error',
+      message: (
+        <>
+          Your subscription has expired — access is blocked until you renew.{' '}
+          <Link to="/subscription" className="font-semibold underline">
+            Renew now
+          </Link>
+        </>
+      ),
+    };
   } else if (sub) {
     const left = daysUntil(sub.subscriptionExpiresAt);
     if (sub.subscriptionStatus === 'past_due') {
@@ -68,19 +88,6 @@ export function SubscriptionBanner() {
               Renew now
             </Link>{' '}
             to avoid losing features.
-          </>
-        ),
-      };
-    } else if (sub.subscriptionStatus === 'canceled' && sub.plan !== 'silver') {
-      banner = {
-        tone: 'error',
-        message: (
-          <>
-            Your subscription was canceled.{' '}
-            <Link to="/subscription" className="font-semibold underline">
-              Reactivate
-            </Link>{' '}
-            to restore your plan.
           </>
         ),
       };

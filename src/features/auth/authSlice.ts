@@ -14,6 +14,8 @@ interface AuthState {
   user: PublicUser | null;
   tenant: Tenant | null;
   status: AuthStatus;
+  /** Set when the API rejects with 402 SUBSCRIPTION_EXPIRED — gates a redirect to /subscription. */
+  subscriptionExpired: boolean;
 }
 
 const initialState: AuthState = {
@@ -21,6 +23,7 @@ const initialState: AuthState = {
   user: null,
   tenant: null,
   status: 'idle',
+  subscriptionExpired: false,
 };
 
 const authSlice = createSlice({
@@ -50,12 +53,21 @@ const authSlice = createSlice({
     authenticating(state) {
       state.status = 'authenticating';
     },
+    /** The API returned 402 SUBSCRIPTION_EXPIRED — tenant is blocked until renewal. */
+    subscriptionLapsed(state) {
+      state.subscriptionExpired = true;
+    },
+    /** Subscription data refetched healthy (after payment) — lift the block. */
+    subscriptionRestored(state) {
+      state.subscriptionExpired = false;
+    },
     /** Refresh failed / logout — clear everything. */
     loggedOut(state) {
       state.accessToken = null;
       state.user = null;
       state.tenant = null;
       state.status = 'unauthenticated';
+      state.subscriptionExpired = false;
     },
   },
 });
@@ -66,6 +78,8 @@ export const {
   userLoaded,
   tenantLoaded,
   authenticating,
+  subscriptionLapsed,
+  subscriptionRestored,
   loggedOut,
 } = authSlice.actions;
 

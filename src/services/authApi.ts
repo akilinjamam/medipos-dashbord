@@ -1,6 +1,13 @@
 import { api } from './api';
 import { userLoaded } from '@/features/auth/authSlice';
-import type { DataResponse, LoginRequest, LoginResponse, PublicUser } from '@/types/api';
+import type {
+  DataResponse,
+  LoginRequest,
+  LoginResponse,
+  PublicUser,
+  SignupRequest,
+  SignupResponse,
+} from '@/types/api';
 
 /** Self-service profile edit (name/email only — role/branch/phone are managed). */
 export interface UpdateProfileInput {
@@ -15,6 +22,13 @@ export interface ChangePasswordInput {
 
 export const authApi = api.injectEndpoints({
   endpoints: (builder) => ({
+    /** Public self-signup: tenant + Main Branch + owner in one call, auto-login. */
+    signup: builder.mutation<SignupResponse, SignupRequest>({
+      query: (body) => ({ url: '/auth/signup', method: 'POST', body }),
+      transformResponse: (res: DataResponse<SignupResponse>) => res.data,
+      invalidatesTags: ['Auth'],
+    }),
+
     login: builder.mutation<LoginResponse, LoginRequest>({
       query: (body) => ({ url: '/auth/login', method: 'POST', body }),
       transformResponse: (res: DataResponse<LoginResponse>) => res.data,
@@ -52,6 +66,7 @@ export const authApi = api.injectEndpoints({
 });
 
 export const {
+  useSignupMutation,
   useLoginMutation,
   useMeQuery,
   useLazyMeQuery,

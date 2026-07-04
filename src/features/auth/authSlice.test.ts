@@ -5,6 +5,8 @@ import authReducer, {
   userLoaded,
   tenantLoaded,
   authenticating,
+  subscriptionLapsed,
+  subscriptionRestored,
   loggedOut,
 } from './authSlice';
 import type { PublicUser, Tenant } from '@/types/api';
@@ -23,7 +25,13 @@ const initial = authReducer(undefined, { type: '@@INIT' });
 
 describe('authSlice', () => {
   it('starts idle and empty', () => {
-    expect(initial).toEqual({ accessToken: null, user: null, tenant: null, status: 'idle' });
+    expect(initial).toEqual({
+      accessToken: null,
+      user: null,
+      tenant: null,
+      status: 'idle',
+      subscriptionExpired: false,
+    });
   });
 
   it('credentialsReceived stores token + user and marks authenticated', () => {
@@ -57,10 +65,19 @@ describe('authSlice', () => {
     expect(authReducer(initial, authenticating()).status).toBe('authenticating');
   });
 
+  it('subscriptionLapsed / subscriptionRestored toggle the block flag', () => {
+    const lapsed = authReducer(initial, subscriptionLapsed());
+    expect(lapsed.subscriptionExpired).toBe(true);
+    expect(authReducer(lapsed, subscriptionRestored()).subscriptionExpired).toBe(false);
+  });
+
   it('loggedOut clears everything to unauthenticated', () => {
     const full = authReducer(
-      authReducer(initial, credentialsReceived({ accessToken: 'abc', user })),
-      tenantLoaded(tenant),
+      authReducer(
+        authReducer(initial, credentialsReceived({ accessToken: 'abc', user })),
+        tenantLoaded(tenant),
+      ),
+      subscriptionLapsed(),
     );
     const state = authReducer(full, loggedOut());
     expect(state).toEqual({
@@ -68,6 +85,7 @@ describe('authSlice', () => {
       user: null,
       tenant: null,
       status: 'unauthenticated',
+      subscriptionExpired: false,
     });
   });
 });

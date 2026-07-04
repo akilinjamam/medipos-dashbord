@@ -71,6 +71,23 @@ export interface Tenant {
   userLimit: number;
 }
 
+/** POST /auth/signup — creates tenant + Main Branch + owner atomically. */
+export interface SignupRequest {
+  pharmacyName: string;
+  plan?: Plan;
+  name: string;
+  phone: string;
+  email?: string;
+  password: string;
+}
+
+export interface SignupResponse {
+  user: PublicUser;
+  accessToken: string;
+  /** Server sends the CurrentTenant shape — a superset of Tenant. */
+  tenant: Tenant;
+}
+
 /** Per-plan feature flags (mirrors server PLAN_FEATURES; UI gating only). */
 export interface PlanFeatures {
   branches: number;
