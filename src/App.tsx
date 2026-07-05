@@ -13,6 +13,7 @@ import { BatchesPage } from '@/pages/batches/BatchesPage';
 import { SalesPage } from '@/pages/sales/SalesPage';
 import { ReportsPage } from '@/pages/reports/ReportsPage';
 import { SubscriptionPage } from '@/pages/subscription/SubscriptionPage';
+import { ManualUpgradePage } from '@/pages/subscription/ManualUpgradePage';
 import { BranchesPage } from '@/pages/branches/BranchesPage';
 import { UsersPage } from '@/pages/users/UsersPage';
 import { SuppliersPage } from '@/pages/suppliers/SuppliersPage';
@@ -63,6 +64,7 @@ export default function App() {
           <Route element={<RequireRole roles={['owner', 'manager']} />}>
             <Route path="users" element={<UsersPage />} />
             <Route path="subscription" element={<SubscriptionPage />} />
+            <Route path="subscription/upgrade" element={<ManualUpgradePage />} />
           </Route>
           <Route element={<RequireRole roles={['owner']} />}>
             <Route path="branches" element={<BranchesPage />} />

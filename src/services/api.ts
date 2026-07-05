@@ -95,6 +95,7 @@ export const apiTags = [
   'Customer',
   'Report',
   'Subscription',
+  'UpgradeRequest',
   'Notification',
   'ApiToken',
   'Branding',

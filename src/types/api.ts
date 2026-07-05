@@ -115,6 +115,37 @@ export interface PaymentSession {
   amount: number;
 }
 
+/** GET /api/v1/subscriptions/payment-info — manual-billing details. */
+export interface PaymentInfo {
+  /** True when no gateway is configured — upgrades go through TrxID requests. */
+  manual: boolean;
+  bkashNumber?: string;
+  nagadNumber?: string;
+  supportContact?: string;
+  prices: Record<Plan, number>;
+}
+
+export type UpgradeRequestStatus = 'pending' | 'approved' | 'rejected';
+
+/** Manual upgrade request — money sent to the owner's number, TrxID submitted. */
+export interface UpgradeRequest {
+  id: string;
+  plan: Plan;
+  amount: number;
+  method: 'bkash' | 'nagad';
+  trxId: string;
+  status: UpgradeRequestStatus;
+  /** Rejection reason from the platform owner. */
+  note?: string;
+  createdAt: string;
+}
+
+export interface RequestUpgradeBody {
+  plan: Plan;
+  method: 'bkash' | 'nagad';
+  trxId: string;
+}
+
 export interface Branch {
   id: string;
   tenantId: string;

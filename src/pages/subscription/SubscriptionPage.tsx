@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AlertTriangle, Check, Crown, Loader2, ArrowUpRight } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertTriangle, Check, Clock, Crown, Loader2, ArrowUpRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,6 +13,7 @@ import {
   useMySubscriptionQuery,
   useInitiatePaymentMutation,
   useChangePlanMutation,
+  useMyUpgradeRequestQuery,
 } from '@/services/subscriptionApi';
 import { getErrorMessage, getApiErrorStatus } from '@/lib/apiError';
 import { formatBDT, formatDate, formatNumber, cn } from '@/lib/utils';
@@ -30,8 +32,10 @@ import {
 } from './planMeta';
 
 export function SubscriptionPage() {
+  const navigate = useNavigate();
   const isOwner = useHasRole(['owner']);
   const { data: sub, isLoading } = useMySubscriptionQuery();
+  const { data: upgradeRequest } = useMyUpgradeRequestQuery();
   const [initiate, { isLoading: initiating }] = useInitiatePaymentMutation();
   const [changePlan, { isLoading: changing }] = useChangePlanMutation();
 
@@ -47,10 +51,10 @@ export function SubscriptionPage() {
       // Hand off to the hosted SSLCommerz checkout.
       window.location.href = session.gatewayUrl;
     } catch (err) {
-      // Gateway not configured (e.g. dev) → offer the direct switch instead.
       if (getApiErrorStatus(err) === 503) {
-        toast.info('Payment gateway is not configured — switching directly.');
-        setPendingPlan(plan);
+        // Gateway not configured → manual billing: send money to the platform
+        // owner's number and submit the TrxID for verification.
+        navigate(`/subscription/upgrade?plan=${plan}`);
         return;
       }
       toast.error(getErrorMessage(err, 'Could not start checkout'));
@@ -109,6 +113,37 @@ export function SubscriptionPage() {
                   : 'Ask the account owner to renew the plan.'}
               </p>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Manual upgrade request in flight or bounced back. */}
+      {upgradeRequest?.status === 'pending' && (
+        <Card className="mb-6 border-sky-500/40 bg-sky-500/5">
+          <CardContent className="flex items-start gap-3 p-5">
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
+            <p className="text-sm">
+              Your {PLAN_NAME[upgradeRequest.plan]} upgrade request (TrxID{' '}
+              <span className="font-mono">{upgradeRequest.trxId}</span>) is being verified — your
+              plan will activate once it's approved.{' '}
+              <Link to="/subscription/upgrade" className="font-semibold underline">
+                View request
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      )}
+      {upgradeRequest?.status === 'rejected' && (
+        <Card className="mb-6 border-destructive/50 bg-destructive/5">
+          <CardContent className="flex items-start gap-3 p-5">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+            <p className="text-sm">
+              Your {PLAN_NAME[upgradeRequest.plan]} upgrade request was rejected
+              {upgradeRequest.note ? <>: “{upgradeRequest.note}”</> : ''}.{' '}
+              <Link to="/subscription/upgrade" className="font-semibold underline">
+                Submit again
+              </Link>
+            </p>
           </CardContent>
         </Card>
       )}
