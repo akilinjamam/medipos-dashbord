@@ -39,8 +39,11 @@ export function LoginPage() {
     formState: { errors },
   } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
 
-  // Already signed in — bounce to where they were headed (or home).
-  const from = (location.state as { from?: Location })?.from?.pathname ?? '/';
+  // Already signed in — bounce to where they were headed (or home). Keep the
+  // search string: the SSLCommerz payment-return lands on
+  // `/subscription?payment=…`, which the SubscriptionBanner reads.
+  const fromLocation = (location.state as { from?: Location })?.from;
+  const from = fromLocation ? `${fromLocation.pathname}${fromLocation.search ?? ''}` : '/';
   if (isAuthenticated) return <Navigate to={from} replace />;
 
   const onSubmit = async (values: LoginForm) => {

@@ -75,4 +75,3 @@ All feature phases (0–3) are implemented. Remaining items:
 - Smoke E2E needs a final run to confirm green after the product-form fix.
 - TanStack data-table wrapper is optional polish.
 - Nginx/aaPanel deploy config deferred.
-- Server-side: SSLCommerz `?payment=` redirect still needed to close the subscription return loop.
