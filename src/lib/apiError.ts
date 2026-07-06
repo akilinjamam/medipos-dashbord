@@ -6,6 +6,9 @@ type UnknownError = FetchBaseQueryError | SerializedError;
 /** 402 error code emitted by the server's subscription-enforcement middleware. */
 export const SUBSCRIPTION_EXPIRED = 'SUBSCRIPTION_EXPIRED';
 
+/** 503 error code emitted while the platform maintenance switch is on. */
+export const MAINTENANCE_MODE = 'MAINTENANCE_MODE';
+
 /**
  * The server's errorHandler envelope: `{ error: { message, code?, details? } }`.
  * Zod validation failures arrive with `details = flatten().fieldErrors`

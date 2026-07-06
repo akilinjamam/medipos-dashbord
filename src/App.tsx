@@ -1,6 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAppSelector } from '@/app/hooks';
 import { useAuthBootstrap } from '@/features/auth/useAuthBootstrap';
 import { BootSplash } from '@/components/layout/BootSplash';
+import { MaintenancePage } from '@/pages/MaintenancePage';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { RequireRole } from '@/components/auth/RequireRole';
@@ -30,6 +32,12 @@ import { NotFoundPage } from '@/pages/errors/NotFoundPage';
 
 export default function App() {
   const { isBootstrapping } = useAuthBootstrap();
+  const maintenanceActive = useAppSelector((s) => s.ui.maintenanceActive);
+  const maintenanceMessage = useAppSelector((s) => s.ui.maintenanceMessage);
+
+  // Platform maintenance takes over everything — even the boot splash (the
+  // bootstrap's refresh call is what usually detects it).
+  if (maintenanceActive) return <MaintenancePage message={maintenanceMessage} />;
 
   // Wait for the silent-refresh probe to settle so we don't flash /login.
   if (isBootstrapping) return <BootSplash />;

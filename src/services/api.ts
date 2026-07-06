@@ -8,7 +8,8 @@ import {
 import { Mutex } from './mutex';
 import { env } from '@/lib/env';
 import { loggedOut, tokenRefreshed, subscriptionLapsed } from '@/features/auth/authSlice';
-import { getApiErrorCode, SUBSCRIPTION_EXPIRED } from '@/lib/apiError';
+import { maintenanceStarted } from '@/features/ui/uiSlice';
+import { getApiErrorCode, getErrorMessage, MAINTENANCE_MODE, SUBSCRIPTION_EXPIRED } from '@/lib/apiError';
 import type { RootState } from '@/app/store';
 import type { DataResponse, RefreshResponse } from '@/types/api';
 
@@ -46,6 +47,12 @@ const baseQueryWithReauth: BaseQueryFn<
   // tenants (auth/subscriptions/tenants stay exempt, so no redirect loops).
   if (result.error?.status === 402 && getApiErrorCode(result.error) === SUBSCRIPTION_EXPIRED) {
     apiCtx.dispatch(subscriptionLapsed());
+  }
+
+  // Platform maintenance: any 503 + MAINTENANCE_MODE swaps the app for the
+  // maintenance page (App.tsx) until /platform/status reports recovery.
+  if (result.error?.status === 503 && getApiErrorCode(result.error) === MAINTENANCE_MODE) {
+    apiCtx.dispatch(maintenanceStarted(getErrorMessage(result.error)));
   }
 
   if (result.error?.status !== 401) return result;

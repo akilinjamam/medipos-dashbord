@@ -15,6 +15,7 @@ import { useSignupMutation } from '@/services/authApi';
 import { credentialsReceived, tenantLoaded } from '@/features/auth/authSlice';
 import { getErrorMessage } from '@/lib/apiError';
 import { cn, formatBDT } from '@/lib/utils';
+import { copyrightLine } from '@/lib/company';
 import {
   PLAN_NAME,
   PLAN_TAGLINE,
@@ -240,6 +241,8 @@ export function SignupPage() {
             Sign in
           </Link>
         </p>
+
+        <p className="mt-6 text-center text-xs text-muted-foreground/70">{copyrightLine()}</p>
       </motion.div>
     </div>
   );

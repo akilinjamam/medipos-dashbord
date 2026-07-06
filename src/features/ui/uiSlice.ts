@@ -14,10 +14,14 @@ function loadBranch(): string {
 interface UiState {
   /** Globally selected branch id; '' means all branches. */
   selectedBranchId: string;
+  /** Set when the API 503s with MAINTENANCE_MODE — replaces the whole app. */
+  maintenanceActive: boolean;
+  maintenanceMessage?: string;
 }
 
 const initialState: UiState = {
   selectedBranchId: loadBranch(),
+  maintenanceActive: false,
 };
 
 const uiSlice = createSlice({
@@ -33,8 +37,16 @@ const uiSlice = createSlice({
         /* ignore storage failures (private mode etc.) */
       }
     },
+    maintenanceStarted(state, action: PayloadAction<string | undefined>) {
+      state.maintenanceActive = true;
+      state.maintenanceMessage = action.payload;
+    },
+    maintenanceEnded(state) {
+      state.maintenanceActive = false;
+      state.maintenanceMessage = undefined;
+    },
   },
 });
 
-export const { branchSelected } = uiSlice.actions;
+export const { branchSelected, maintenanceStarted, maintenanceEnded } = uiSlice.actions;
 export default uiSlice.reducer;

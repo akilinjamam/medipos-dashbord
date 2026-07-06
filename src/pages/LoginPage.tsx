@@ -14,6 +14,7 @@ import { useAuth } from '@/features/auth/hooks';
 import { useLoginMutation } from '@/services/authApi';
 import { credentialsReceived } from '@/features/auth/authSlice';
 import { getErrorMessage } from '@/lib/apiError';
+import { copyrightLine } from '@/lib/company';
 
 // Mirrors server loginSchema: phone is unique *per tenant*, so login is
 // tenant-scoped (design doc §3). tenantId is the pharmacy's login code
@@ -142,6 +143,8 @@ export function LoginPage() {
             Create your account
           </Link>
         </p>
+
+        <p className="mt-6 text-center text-xs text-muted-foreground/70">{copyrightLine()}</p>
       </motion.div>
     </div>
   );
