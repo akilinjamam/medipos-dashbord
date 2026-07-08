@@ -44,7 +44,7 @@ export function SaleDetailDrawer({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={sale ? `Invoice #${sale.id.slice(-6).toUpperCase()}` : 'Sale'}
+      title={sale ? `Invoice ${sale.invoiceNo ?? `#${sale.id.slice(-6).toUpperCase()}`}` : 'Sale'}
       description={sale ? formatDate(sale.createdAt) : undefined}
       footer={
         sale && (

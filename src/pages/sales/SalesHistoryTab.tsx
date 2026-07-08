@@ -196,7 +196,9 @@ export function SalesHistoryTab({
                     onClick={() => setOpenSaleId(s.id)}
                     className={`cursor-pointer ${isFetching ? 'opacity-60' : ''}`}
                   >
-                    <TableCell className="font-medium">#{s.id.slice(-6).toUpperCase()}</TableCell>
+                    <TableCell className="font-medium">
+                      {s.invoiceNo ?? `#${s.id.slice(-6).toUpperCase()}`}
+                    </TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(s.createdAt)}</TableCell>
                     <TableCell className="text-muted-foreground">{branchName(s.branchId)}</TableCell>
                     <TableCell>
