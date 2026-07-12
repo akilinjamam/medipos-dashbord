@@ -14,6 +14,7 @@ import {
   ArrowLeftRight,
   KeyRound,
   Palette,
+  History,
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@/types/api';
@@ -63,6 +64,7 @@ export const navSections: NavSection[] = [
     items: [
       { label: 'Suppliers', to: '/suppliers', icon: Truck, roles: ['owner', 'manager'] },
       { label: 'Purchase Orders', to: '/purchases', icon: ClipboardList, roles: ['owner', 'manager'] },
+      { label: 'Purchase History', to: '/purchases/history', icon: History, roles: ['owner', 'manager'] },
     ],
   },
   {

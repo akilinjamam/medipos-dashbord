@@ -226,6 +226,40 @@ export interface Purchase {
   updatedAt: string;
 }
 
+export interface PurchaseReturnItem {
+  productId: string;
+  batchNo: string;
+  qty: number;
+  costPrice: number;
+}
+
+/** Debit note against a received PO — removes stock and credits the supplier due. */
+export interface PurchaseReturn {
+  id: string;
+  tenantId: string;
+  purchaseId: string;
+  branchId: string;
+  supplierId: string;
+  items: PurchaseReturnItem[];
+  totalAmount: number;
+  reason: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One supplier payment installment against a received PO (audit trail behind amountPaid). */
+export interface PurchasePayment {
+  id: string;
+  tenantId: string;
+  purchaseId: string;
+  supplierId: string;
+  branchId: string;
+  amount: number;
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Product {
   id: string;
   tenantId: string;

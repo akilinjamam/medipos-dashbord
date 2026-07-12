@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PackageCheck, Ban, Pencil } from 'lucide-react';
+import { PackageCheck, Ban, Pencil, Undo2 } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import {
   useReceivePurchaseMutation,
   useCancelPurchaseMutation,
+  useListPurchaseReturnsQuery,
 } from '@/services/purchaseApi';
 import { getErrorMessage } from '@/lib/apiError';
 import { formatBDT, formatDate, formatNumber } from '@/lib/utils';
@@ -23,6 +24,7 @@ export function PurchaseDetailDrawer({
   purchase,
   onOpenChange,
   onEdit,
+  onReturn,
   productName,
   supplierName,
   branchName,
@@ -30,6 +32,7 @@ export function PurchaseDetailDrawer({
   purchase: Purchase | null;
   onOpenChange: (open: boolean) => void;
   onEdit: (purchase: Purchase) => void;
+  onReturn: (purchase: Purchase) => void;
   productName: (id: string) => string;
   supplierName: (id: string) => string;
   branchName: (id: string) => string;
@@ -40,6 +43,11 @@ export function PurchaseDetailDrawer({
 
   const due = purchase ? purchase.totalAmount - purchase.amountPaid : 0;
   const isPending = purchase?.status === 'pending';
+  const isReceived = purchase?.status === 'received';
+
+  const { data: returns = [] } = useListPurchaseReturnsQuery(purchase?.id ?? '', {
+    skip: !isReceived,
+  });
 
   const doReceive = async () => {
     if (!purchase) return;
@@ -72,7 +80,7 @@ export function PurchaseDetailDrawer({
       title={purchase ? `PO #${purchase.id.slice(-6).toUpperCase()}` : 'Purchase'}
       description={purchase ? formatDate(purchase.createdAt) : undefined}
       footer={
-        isPending && (
+        isPending ? (
           <div className="space-y-2">
             <Button variant="outline" className="w-full" onClick={() => purchase && onEdit(purchase)}>
               <Pencil className="h-4 w-4" />
@@ -93,7 +101,16 @@ export function PurchaseDetailDrawer({
               </Button>
             </div>
           </div>
-        )
+        ) : isReceived ? (
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => purchase && onReturn(purchase)}
+          >
+            <Undo2 className="h-4 w-4" />
+            Return items
+          </Button>
+        ) : null
       }
     >
       {purchase && (
@@ -152,6 +169,28 @@ export function PurchaseDetailDrawer({
               </div>
             )}
           </dl>
+
+          {returns.length > 0 && (
+            <div className="space-y-2 border-t pt-3">
+              <p className="text-sm font-medium">Returns</p>
+              {returns.map((r) => (
+                <div key={r.id} className="rounded-md border p-3 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-muted-foreground">{formatDate(r.createdAt)}</span>
+                    <span className="tabular-nums text-rose-600">−{formatBDT(r.totalAmount)}</span>
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                    {r.items.map((it, i) => (
+                      <span key={`${it.batchNo}-${i}`}>
+                        {productName(it.productId)} · {formatNumber(it.qty)} × batch {it.batchNo}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">{r.reason}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

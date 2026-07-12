@@ -1,5 +1,11 @@
 import { api } from './api';
-import type { DataResponse, Purchase, PurchaseStatus } from '@/types/api';
+import type {
+  DataResponse,
+  Purchase,
+  PurchasePayment,
+  PurchaseReturn,
+  PurchaseStatus,
+} from '@/types/api';
 
 export type PurchaseSortField = 'createdAt' | 'totalAmount';
 
@@ -29,6 +35,29 @@ export interface CreatePurchaseInput {
 
 export interface UpdatePurchaseInput extends CreatePurchaseInput {
   id: string;
+}
+
+export interface PurchaseReturnItemInput {
+  productId: string;
+  batchNo: string;
+  qty: number;
+}
+
+export interface CreatePurchaseReturnInput {
+  purchaseId: string;
+  items: PurchaseReturnItemInput[];
+  reason: string;
+}
+
+export interface ListPurchasePaymentsQuery {
+  purchaseId?: string;
+  supplierId?: string;
+}
+
+export interface RecordPurchasePaymentInput {
+  purchaseId: string;
+  amount: number;
+  note?: string;
 }
 
 /**
@@ -92,6 +121,59 @@ export const purchaseApi = api.injectEndpoints({
         { type: 'Purchase', id: 'LIST' },
       ],
     }),
+
+    listPurchaseReturns: builder.query<PurchaseReturn[], string>({
+      query: (purchaseId) => ({ url: `/purchases/${purchaseId}/returns` }),
+      transformResponse: (res: DataResponse<PurchaseReturn[]>) => res.data,
+      providesTags: (_r, _e, purchaseId) => [
+        { type: 'Purchase', id: `${purchaseId}-RETURNS` },
+      ],
+    }),
+
+    listAllPurchaseReturns: builder.query<PurchaseReturn[], { supplierId?: string } | void>({
+      query: (params) => ({ url: '/purchases/returns', params: params ?? undefined }),
+      transformResponse: (res: DataResponse<PurchaseReturn[]>) => res.data,
+      providesTags: [{ type: 'Purchase', id: 'RETURNS' }],
+    }),
+
+    listPurchasePayments: builder.query<PurchasePayment[], ListPurchasePaymentsQuery | void>({
+      query: (params) => ({ url: '/purchases/payments', params: params ?? undefined }),
+      transformResponse: (res: DataResponse<PurchasePayment[]>) => res.data,
+      providesTags: [{ type: 'Purchase', id: 'PAYMENTS' }],
+    }),
+
+    // Payment installment against a received PO → bumps its amountPaid and settles supplier due.
+    recordPurchasePayment: builder.mutation<PurchasePayment, RecordPurchasePaymentInput>({
+      query: ({ purchaseId, ...body }) => ({
+        url: `/purchases/${purchaseId}/payments`,
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (res: DataResponse<PurchasePayment>) => res.data,
+      invalidatesTags: (_r, _e, { purchaseId }) => [
+        { type: 'Purchase', id: purchaseId },
+        { type: 'Purchase', id: 'LIST' },
+        { type: 'Purchase', id: 'PAYMENTS' },
+        { type: 'Supplier', id: 'LIST' },
+      ],
+    }),
+
+    // Debit note against a received PO → removes stock, credits supplier due.
+    createPurchaseReturn: builder.mutation<PurchaseReturn, CreatePurchaseReturnInput>({
+      query: ({ purchaseId, ...body }) => ({
+        url: `/purchases/${purchaseId}/returns`,
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (res: DataResponse<PurchaseReturn>) => res.data,
+      invalidatesTags: (_r, _e, { purchaseId }) => [
+        { type: 'Purchase', id: purchaseId },
+        { type: 'Purchase', id: `${purchaseId}-RETURNS` },
+        { type: 'Purchase', id: 'RETURNS' },
+        { type: 'Batch', id: 'LIST' },
+        { type: 'Supplier', id: 'LIST' },
+      ],
+    }),
   }),
 });
 
@@ -102,4 +184,9 @@ export const {
   useUpdatePurchaseMutation,
   useReceivePurchaseMutation,
   useCancelPurchaseMutation,
+  useListPurchaseReturnsQuery,
+  useCreatePurchaseReturnMutation,
+  useListAllPurchaseReturnsQuery,
+  useListPurchasePaymentsQuery,
+  useRecordPurchasePaymentMutation,
 } = purchaseApi;

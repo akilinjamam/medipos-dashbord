@@ -35,6 +35,7 @@ import {
 } from './purchaseMeta';
 import { PurchaseFormDialog } from './PurchaseFormDialog';
 import { PurchaseDetailDrawer } from './PurchaseDetailDrawer';
+import { PurchaseReturnDialog } from './PurchaseReturnDialog';
 
 export function PurchasesPage() {
   const { products, branches, productName, branchName } = useLookups();
@@ -45,6 +46,7 @@ export function PurchasesPage() {
   const [status, setStatus] = useState<PurchaseStatus | ''>('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
+  const [returningPurchase, setReturningPurchase] = useState<Purchase | null>(null);
   const [openPurchase, setOpenPurchase] = useState<Purchase | null>(null);
   const { sortBy, sortDir, toggle } = useTableSort<PurchaseSortField>();
 
@@ -192,12 +194,22 @@ export function PurchasesPage() {
         purchase={editingPurchase}
       />
 
+      <PurchaseReturnDialog
+        purchase={returningPurchase}
+        onOpenChange={(o) => !o && setReturningPurchase(null)}
+        productName={productName}
+      />
+
       <PurchaseDetailDrawer
         purchase={openPurchase}
         onOpenChange={(o) => !o && setOpenPurchase(null)}
         onEdit={(p) => {
           setOpenPurchase(null);
           setEditingPurchase(p);
+        }}
+        onReturn={(p) => {
+          setOpenPurchase(null);
+          setReturningPurchase(p);
         }}
         productName={productName}
         supplierName={supplierName}

@@ -20,6 +20,7 @@ import { BranchesPage } from '@/pages/branches/BranchesPage';
 import { UsersPage } from '@/pages/users/UsersPage';
 import { SuppliersPage } from '@/pages/suppliers/SuppliersPage';
 import { PurchasesPage } from '@/pages/purchases/PurchasesPage';
+import { PurchaseHistoryPage } from '@/pages/purchases/PurchaseHistoryPage';
 import { CustomersPage } from '@/pages/customers/CustomersPage';
 import { NotificationsPage } from '@/pages/notifications/NotificationsPage';
 import { TransfersPage } from '@/pages/transfers/TransfersPage';
@@ -61,6 +62,7 @@ export default function App() {
             <Route path="reports" element={<ReportsPage />} />
             <Route path="suppliers" element={<SuppliersPage />} />
             <Route path="purchases" element={<PurchasesPage />} />
+            <Route path="purchases/history" element={<PurchaseHistoryPage />} />
             <Route path="transfers" element={<TransfersPage />} />
           </Route>
 

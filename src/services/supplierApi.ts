@@ -17,7 +17,9 @@ export interface SupplierInput {
 
 /**
  * Suppliers directory + payable ledger. List is a flat array. `settleDue`
- * records a payment against the supplier's outstanding due (owner/manager).
+ * records a payment against the supplier's outstanding due (owner/manager);
+ * the server allocates it across the supplier's unpaid POs oldest-first, so
+ * it also moves purchase payment data (hence the Purchase tag invalidation).
  */
 export const supplierApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -54,6 +56,8 @@ export const supplierApi = api.injectEndpoints({
       invalidatesTags: (_r, _e, { id }) => [
         { type: 'Supplier', id },
         { type: 'Supplier', id: 'LIST' },
+        { type: 'Purchase', id: 'LIST' },
+        { type: 'Purchase', id: 'PAYMENTS' },
       ],
     }),
   }),
