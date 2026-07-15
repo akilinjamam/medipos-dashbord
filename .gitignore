@@ -8,6 +8,11 @@ dist
 dist-ssr
 *.local
 
+# Build artifacts
+*.tsbuildinfo
+vite.config.ts.timestamp-*.mjs
+coverage
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
