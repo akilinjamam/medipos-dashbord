@@ -37,6 +37,7 @@ export function renderWithStore(ui: ReactElement, opts: Options = {}): RenderRes
         user: anonymous ? null : role ? makeUser(role) : null,
         tenant: anonymous ? null : plan ? makeTenant(plan) : null,
         status: anonymous ? ('unauthenticated' as const) : ('authenticated' as const),
+        subscriptionExpired: false,
       },
     },
   });
