@@ -20,7 +20,7 @@ import { copyrightLine } from '@/lib/company';
 // tenant-scoped (design doc §3). tenantId is the pharmacy's login code
 // (e.g. "MP-4K7TQ2"); the server also accepts a legacy 24-char ObjectId.
 const loginSchema = z.object({
-  tenantId: z.string().trim().min(3, 'Enter your pharmacy code'),
+  tenantId: z.string().trim().optional(),
   phone: z.string().trim().min(3, 'Phone is required'),
   password: z.string().min(1, 'Password is required'),
 });
@@ -89,7 +89,7 @@ export function LoginPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-              <div className="space-y-1.5">
+              {/* <div className="space-y-1.5">
                 <Label htmlFor="tenantId">Pharmacy Code</Label>
                 <Input
                   id="tenantId"
@@ -100,7 +100,7 @@ export function LoginPage() {
                 {errors.tenantId && (
                   <p className="text-xs text-destructive">{errors.tenantId.message}</p>
                 )}
-              </div>
+              </div> */}
 
               <div className="space-y-1.5">
                 <Label htmlFor="phone">Phone</Label>
