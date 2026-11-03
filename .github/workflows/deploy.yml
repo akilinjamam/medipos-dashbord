@@ -1,4 +1,4 @@
-name: Deploy Frontend Dockerized
+name: Deploy
 
 on:
   push:
