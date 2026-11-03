@@ -22,6 +22,9 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 
 # (Optional) If your build folder is named .next, build, or out instead of dist, change the path above accordingly.
 
+# Copy your custom nginx.conf into Nginx's config directory
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
 # Expose port 80 inside the container
 EXPOSE 80
 
