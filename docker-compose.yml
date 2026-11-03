@@ -5,6 +5,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        args:
+          VITE_API_URL: https://server.mediposbd.com
     container_name: medipos-dashboard-container
     ports:
       - "3007:80"  # Maps VPS port 3007 to container's Nginx port 80
