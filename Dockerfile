@@ -2,6 +2,10 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 
+# Declare the build arguments your app expects (e.g., VITE_API_URL or NEXT_PUBLIC_API_URL)
+ARG VITE_API_URL
+ENV VITE_API_URL=$VITE_API_URL
+
 # Copy dependency manifests and install packages
 COPY package*.json ./
 RUN npm ci --production=false
