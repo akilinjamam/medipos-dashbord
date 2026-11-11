@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  mdps-d:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=https://server.mediposbd.com  # <--- Replace with your actual production API URL
+    container_name: mdps-d
+    ports:
+      - "3002:80"
+    restart: unless-stopped
